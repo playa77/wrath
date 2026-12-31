@@ -20,9 +20,9 @@ oracle* during development and is removed only in a later phase (Plan 3).
 ## 0. TL;DR — resume in 60 seconds
 
 - You are on branch **`godot-parity`** (continues after PR #4 merged into `main` at `fc584f2`; the work lives in this branch/worktree). HEAD at handoff: see `git log -1`.
-- **Done & merged: Tasks 1–13 of 28** (foundations, determinism kernel, content loader/audit, test runner, CI job, transactional engine core, persistence + save I/O, journey harness, sim_cli, cross-engine parity driver, CI parity job, creation director + first cross-engine parity script). Godot suite: `12 files, 98 passed, 0 failures`. Python oracle: `708 passed` (694 baseline + 14 new parity-tool tests in `tests/test_parity_tool.py`) + `cradle-content-check` OK.
-- **Next action: Task 14 — "roster director"** (full text: plan §"Task 14"): `godot/sim/directors/roster.gd`, `godot/tests/traces/test_roster.gd`, `golden/parity/14_roster.txt`. See §6-T14.
-- Then T15…T26 → T27 (golden gate) → T28 (closeout), following the plan's wave table (§1 below).
+- **Done & merged: Tasks 1–14 of 28** (foundations, determinism kernel, content loader/audit, test runner, CI job, transactional engine core, persistence + save I/O, journey harness, sim_cli, cross-engine parity driver, CI parity job, creation director + first cross-engine parity script, roster director). Godot suite: `13 files, 109 passed, 0 failures`. Parity scripts `13_muster.txt` + `14_roster.txt` both PARITY OK. Python oracle: `708 passed` (694 baseline + 14 new parity-tool tests in `tests/test_parity_tool.py`) + `cradle-content-check` OK.
+- **Next action: Task 15 — "training director"** (full text: plan §"Task 15"): `godot/sim/directors/training.gd`, `godot/tests/traces/test_training.gd`, `golden/parity/15_training.txt`. See §6-T15.
+- Then T16…T26 → T27 (golden gate) → T28 (closeout), following the plan's wave table (§1 below).
 - All work is on `godot-parity`; `main` carries merged PR #4 (Tasks 1–10 + bundle content path fixes `096f3b4`, `83a6579`).
 
 ---
@@ -48,7 +48,7 @@ Plan = 28 tasks in 22 waves (table from the plan, statuses added here).
 | 7 | **T11** Persistence + save I/O (`persistence.gd`, `paths.gd`, `saveio.gd`) | ✅ | `2583e9a`, `42b60a5`, `e27555f` (merge `a51f376`) | review fix round 1: `restore` guards missing `expedition.ranks` |
 | 8 | **T12** Journey harness, `sim_cli`, parity driver, CI parity job | ✅ | `8054620`, `4bf11ff` (merge `f243576`) | review fix round 1: parity/sim_cli tests + dedupe temp helpers |
 | 9 | **T13** creation director (+ first parity script) | ✅ | `7c9f6a1` (merge `7f403a1`) | ruled minimal `open_stock` slice in `outfitter.gd`; review Approved (3 minors deferred) |
-| 10 | **T14** roster director | pending | — | |
+| 10 | **T14** roster director | ✅ | `2e1a209`, `df98912` (merge `a93e872`) | pre-review fixed stale chr.list not-ported sentinel in test_contracts_gd.gd; review Approved (5 minors deferred) |
 | 11 | **T15** training director | pending | — | |
 | 12 | **T16** credit director ‖ **T17** body module | pending | — | disjoint files: may run parallel |
 | 13 | **T18** timekeep library + infirmary director ‖ **T19** outfitter director | pending | — | disjoint files: may run parallel |
@@ -87,7 +87,7 @@ godot/
     commands.gd                    67-verb registry + validate -> error records (T10)
     engine.gd                      CradleEngine: dispatch, core handlers, build_engine with real SaveIO sinks (T10/T11)
     persistence.gd                 port of persistence.py: snapshot/validate/restore, site helpers (T11)
-    directors/                     creation.gd (T13 port of creation.py + starter_six), outfitter.gd (open_stock minimal slice; T19 expands), .gitkeep
+    directors/                     creation.gd (T13 port of creation.py + starter_six), outfitter.gd (open_stock minimal slice; T19 expands), roster.gd (T14 port of roster.py: list/add/drop/rename/purge/designate_automaton/inspect), .gitkeep
   platform/
     contentload.gd                 load_all(content_dir) + envelope/dup validation + lint_strings + check()
     contentaudit.gd                audit(regs) -> Array[String]; 15 check families
@@ -102,9 +102,9 @@ godot/
     test_sanity.gd, test_py_compat.gd, test_py_json.gd, test_mt19937.gd, test_rng.gd,
     test_contentload.gd, test_content_pack.gd, test_foundations.gd,
     test_contracts_gd.gd (T10), test_saveio.gd (T11), test_journey_harness.gd (T12),
-    traces/test_creation.gd (T13, 9 tests)
+    traces/test_creation.gd (T13, 9 tests), traces/test_roster.gd (T14, 11 tests)
     fixtures/                      content_order.json, json_canon.json, rng_vectors.json, rng_seeded.json, python_save.json
-golden/                            MOVED from tests/golden: 5 campaign scripts + hashes.json + parity/ (includes parity/13_muster.txt, first parity script)
+golden/                            MOVED from tests/golden: 5 campaign scripts + hashes.json + parity/ (includes parity/13_muster.txt, first parity script; plus parity/14_roster.txt, T14)
 tools/
   gen_content_order.py             oracle fixture generator (run with Python 3.12 venv)
   gen_json_fixtures.py
@@ -129,15 +129,15 @@ Added by Task 11 (merged `a51f376`): `godot/sim/persistence.gd`,
 `godot/tests/test_saveio.gd`, `godot/tests/fixtures/python_save.json`,
 `tools/gen_save_fixture.py`; `build_engine` now wires real SaveIO sinks.
 
-Not yet existing (T14 will add): `godot/sim/directors/roster.gd`,
-`godot/tests/traces/test_roster.gd`, `golden/parity/14_roster.txt` —
+Not yet existing (T15 will add): `godot/sim/directors/training.gd`,
+`godot/tests/traces/test_training.gd`, `golden/parity/15_training.txt` —
 all fully specified in the plan.
 
 ### Measured state at handoff
 
-- Godot suite (HEAD `7f403a1`, T13 merged): `12 files, 98 passed, 0 failures`, exit 0.
-- Parity: `.venv/bin/python tools/parity.py` → `PARITY OK golden/parity/13_muster.txt`.
-- Python oracle: `cradle-content-check` OK (48 registries); `pytest -q` = **708 passed** (at T13; includes 14 new parity-tool tests; 694 prior baseline).
+- Godot suite (HEAD `a93e872`, T14 merged): `13 files, 109 passed, 0 failures`, exit 0.
+- Parity: `PARITY OK golden/parity/13_muster.txt` and `PARITY OK golden/parity/14_roster.txt`.
+- Python oracle: `cradle-content-check` OK (48 registries); `pytest -q` = **708 passed** (includes 14 new parity-tool tests; 694 prior baseline).
 
 ### Incident log (things a successor must know)
 
@@ -209,8 +209,9 @@ only on the original machine; this NEXT.md is the durable, tracked handoff.
     -s res://tests/harness/run_tests.gd -- --filter <substring>
   # omit --filter for the full suite; expect "N files, M passed, K failures"
   ```
-  Current full suite = `12 files, 98 passed, 0 failures` (see §1 measured state);
-  `tools/parity.py` now runs `golden/parity/13_muster.txt` (`PARITY OK`).
+  Current full suite = `13 files, 109 passed, 0 failures` (see §1 measured state);
+  `tools/parity.py` runs both priority scripts `golden/parity/13_muster.txt` and
+  `golden/parity/14_roster.txt` (`PARITY OK`).
 - **Python 3.12** (oracle) — **never use the system python3 (it is 3.14)**.
   Create a per-worktree venv with uv:
   ```bash
@@ -417,10 +418,9 @@ Read the plan's task text for each; these are additions from earlier reviews:
       still-unported module/director scan check, or adjust to the new
       behavior) — do not leave a failing test.
     - Port `creation.py` (153 LOC).
-  - **T14 roster** (67 LOC; `godot/sim/directors/roster.gd`, `godot/tests/traces/test_roster.gd`, `golden/parity/14_roster.txt`): handlers `list_members` (`chr.list`), `add_to_expedition` (`chr.add`; uses Support.member, resident_post == post_context, not-already races, party_cap, ranks[id]="middle"), `drop` (`chr.drop`; member arg required, not-in-expedition guard, ranks.pop), `rename` (`chr.rename`; member+name required, same 1-40 char strip rule), `purge` (`chr.purge`; `confirm is True` literal type check — bool only, then drop if in expedition, remove from roster), `designate_automaton` (`chr.designate_auto`; ident = automaton or kind/name, case-insensitive name or id match over s.automata, unknown error), `inspect` (`post.inspect`; returns STATE member). Port deferred roster sections of tests/traces/test_post_domain.py (trace01_03 add/drop/rename/designate/purge/list/inspect) + test_presentation service-columns? Keep to Python roster tests. Parity script 14_roster.txt should exercise muster (session.new + chr.add 1..6), chr.list, chr.rename, chr.drop, chr.add, chr.designate_auto, chr.purge (confirm true), post.inspect. Note T13 deferred roster-dependent creation tests to T14; check whether they belong in test_roster.gd or test_creation.gd and cover them.
-  - **T15 training** (168; scoped to unfunded branches
-    — funded cases live in T16's parity script), **T16 credit** (49; OQ-9
-    shares, BR-7 ceilings, $6,000→$999 exemplar), **T17 body** (93; pure
+  - **T14 (roster director) — DONE** (merged `a93e872`): roster.gd (list_members/add_to_expedition/drop/rename/purge/designate_automaton/inspect; confirm is True bool gate; safe member compare; drop/purge shared _drop_member), tests/traces/test_roster.gd (11 tests incl. trace01_03 port + presentation service-column flow + malformed args), golden/parity/14_roster.txt (PARITY OK), test_contracts_gd.gd stale chr.list sentinel fixed by erasing roster director before dispatch. Review Approved; 5 minors deferred.
+  - **T15 (training director) — PRE-FLIGHT RULINGS:** training.gd must ALSO expose `divide_xp(e, _args = {})` as an engine-callable handler (engine.arrive calls call_director("training","divide_xp",{}) at engine.gd:553; Python training.divide_xp) and `mp_growth(e, m)` for T18 infirmary (Python infirmary.stay calls training.mp_growth). Make pure helpers xp_needed/cost_curve/cost/mp_growth static so tests and T18 can preload training.gd and call directly; handlers train/train_skill/learn_feat are instance (e, args) methods. Use PyCompat.py_div for Python `/` float math before floor/int (values positive; raw int `/` in sim forbidden); `credit_money` result is IGNORED inside train (Python quirk: forfeit event discarded) although treasury state cap still applies; exact xp-needed reason string is e.text("xp_needed") + ": " + str(max(0, needed - xp)); pending_training key order member,left,repeats; learn_feat menu option dict key order key,label,verb,args with label f"{f['name']} ({f['mp']} MP)"; `feat_id is None` check; short-circuit lookup order for choices (lookup only when not owned); divide_xp uses living party, floor share via py_floor_div, exp.update(leg_xp=0,leg_dollars=0,leg_items=0,time_out_days=0), returns STATE {"xp_share": share} even empty party share=0. Reachability at T15: XP starts 0 and treasury 0, so `adv.train` always fails xp_needed (positive train path reachable only when XP/treasury sources land: credit withdraw T16 for funds, learn_feat payment in T16 parity, train positive XP path T20+/T27 campaigns); T15 parity script can use successful `adv.learn_feat {"member":2}` (no feat_id → learn_feats menu; Python test_presentation confirms choices incl feat 22). Port test_economy cost_curve anchors (8,11,24→3520; 15,3,45→17550), trace09 rejected advancement + cost formula, learn_feat menu path; document unreachable branches.
+  - **T16 credit** (49; OQ-9 shares, BR-7 ceilings, $6,000→$999 exemplar), **T17 body** (93; pure
     library, `godot/sim/body.gd`, no verbs), **T18 timekeep** (26;
     `godot/sim/timekeep.gd` library) + **infirmary** (17), **T19 outfitter**
     (278; 12/page stock, kit ≤9, BR-9 prereqs; `godot/sim/directors/outfitter.gd`
@@ -496,6 +496,7 @@ Read the plan's task text for each; these are additions from earlier reviews:
     zero-length error/backtrace (worked around in `sim_cli`; foundation files
     untouched).
   - T13: _py_truthy/_is_error duplicated across creation.gd, outfitter.gd, engine.gd (consider PyCompat cleanup); creation.gd pick_strain/accept lack non-dict recruit/candidate type guard for hand-edited save script_ctx (Python bad_args ERROR vs GDScript runtime error; unreachable via commands); test_journey_harness assertion update has no separately recorded RED run; T11 minor util.new_game_erase confirm=true path now reachable since session.new works (still untested; add with roster/training tests or T28).
+  - T14: bool-as-member rejects with Unknown member. in Godot where Python True==1 matches id 1 (documented _safe_eq convention; tests encode it without annotation); stale comment test_contracts_gd.gd:268-272 says directors dir empty; not_resident gate untested until travel/arrive lands; helper duplication across directors/core (_safe_eq/_py_truthy/_py_str/_is_error/_bad_args — consider shared cleanup); misleading _remove_first comment roster.gd:114-115.
   - T4: `.get(..., [])` vacuous-pass on missing iterable fields
     (out-of-envelope); duplicate header violations in collect-all; 11/15
     families lack seeded corruptions; **VERBS const must reconcile with
@@ -550,13 +551,13 @@ Plan 2's author must build on:
 
 1. `git checkout godot-parity` (or fetch PR branch), confirm `git log -1`
    equals the PR's latest.
-2. Run the Godot suite: expect `12 files, 98 passed, 0 failures`.
+2. Run the Godot suite: expect `13 files, 109 passed, 0 failures`.
 3. (Optional) run the Python oracle: `.venv/bin/cradle-content-check` +
    `.venv/bin/python -m pytest -q` → 708 passed; parity:
-   `.venv/bin/python tools/parity.py` → `PARITY OK golden/parity/13_muster.txt`.
-4. Dispatch an implementer for **Task 14** (§6-T14; brief from plan §"Task 14",
-   §5 constraints, §3 environment).
-5. Proceed T15… → T27 → T28 per §1 wave table, following §4
+   `.venv/bin/python tools/parity.py` → `PARITY OK` for `13_muster` + `14_roster`.
+4. Dispatch an implementer for **Task 15** (§6-T15 carry-notes incl. rulings;
+   brief from plan §"Task 15", §5 constraints, §3 environment).
+5. Proceed T16… → T27 → T28 per §1 wave table, following §4
    methodology and §5 conventions (wave 12 = T16‖T17 and wave 13 = T18‖T19
    run in parallel per the plan).
 6. When T27+T28 close: record evidence, then write Plan 2 with
