@@ -284,7 +284,7 @@ In `src/cradle/platform/config.py`, change the default content path to the repo-
 
 - `tests/test_campaigns.py`: golden script/hash paths `tests/golden/...` → `golden/...` (read the file, update every occurrence).
 - `tools/build_campaigns.py`: same treatment.
-- `deploy/pyinstaller.spec`: content datas source from `godot/content` (repo root) and the datas **destination** becomes `'../godot/content'` — mirroring the new `parents[3]` runtime resolution so the bundle layout keeps matching it (the old `'cradle/content'` destination would land data at `<bundle>/_internal/cradle/content` while the frozen module resolves `<bundle>/godot/content`, breaking the packaged smoke). Controller-ratified 2026-12-31 per the Task 2 review's layout analysis.
+- `deploy/pyinstaller.spec`: content datas source from `godot/content` (repo root) and the datas **destination** `'godot/content'`, landing data at `<bundle>/_internal/godot/content`. Amended 2026-12-31: the previously controller-ratified `'../godot/content'` destination is rejected by PyInstaller 6.22 ("DEST_DIR must not point outside of application's top-level directory"); frozen `resolve_paths()` now resolves via `sys._MEIPASS` (`<bundle>/_internal`) so bundle layout and runtime resolution agree.
 - `pyproject.toml`: `[tool.setuptools.package-data]` — remove the `content/**/*.json` and `content/*.txt` globs (content is no longer inside the package); keep assets globs.
 
 - [ ] **Step 4: Verify Python suite green**

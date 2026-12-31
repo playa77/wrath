@@ -5,7 +5,7 @@ from PyInstaller.utils.hooks import collect_submodules, copy_metadata
 
 root=Path(SPECPATH).parent
 analysis=Analysis([str(root/'src/cradle/main.py')],pathex=[str(root/'src')],
-    binaries=[],datas=[(str(root/'godot/content'),'../godot/content'),
+    binaries=[],datas=[(str(root/'godot/content'),'godot/content'),
                        (str(root/'src/cradle/assets'),'cradle/assets')]+copy_metadata('cradle-wrath'),
     hiddenimports=collect_submodules('cradle.engine'),hookspath=[],runtime_hooks=[],excludes=[])
 pyz=PYZ(analysis.pure)

@@ -54,7 +54,14 @@ def resolve_paths(env: Mapping[str, str] | None = None) -> Paths:
         home = Path(env["HOME"]) / ".local" / "share" / "cradle"
     else:
         home = Path.cwd() / "userdata"
-    return Paths(home.resolve(), Path(__file__).resolve().parents[3] / "godot" / "content")
+    # PyInstaller 6 onedir bundles datas under sys._MEIPASS (<bundle>/_internal),
+    # where the spec places content at godot/content; a repo checkout uses the
+    # parents[3] layout instead.
+    if getattr(sys, "frozen", False):
+        content = Path(sys._MEIPASS) / "godot" / "content"
+    else:
+        content = Path(__file__).resolve().parents[3] / "godot" / "content"
+    return Paths(home.resolve(), content)
 
 
 def load_config(path: Path, env: Mapping[str, str] | None = None) -> Config:

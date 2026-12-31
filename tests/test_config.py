@@ -18,6 +18,13 @@ def test_paths_precedence(cradle_home, monkeypatch):
     assert not paths.saves.exists()  # path resolution is read-only
 
 
+def test_frozen_content_path_uses_meipass(tmp_path, monkeypatch):
+    # PyInstaller 6 bundles datas under sys._MEIPASS (onedir: <bundle>/_internal).
+    monkeypatch.setattr("sys.frozen", True, raising=False)
+    monkeypatch.setattr("sys._MEIPASS", str(tmp_path), raising=False)
+    assert resolve_paths({}).content == tmp_path / "godot" / "content"
+
+
 @pytest.mark.parametrize(
     "platform,env,suffix",
     [
