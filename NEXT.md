@@ -45,7 +45,7 @@ Plan = 28 tasks in 22 waves (table from the plan, statuses added here).
 | Wave | Task | Status | Commits (branch history) | Notes |
 |---|---|---|---|---|
 | 1 | **T1** Godot scaffold, headless test runner, CI job | ✅ | `ebfb3cd`, `2975154` (+plan `d3ed50e`) | Runner contract + engine-fact deviations (below) |
-| 2 | **T2** Relocate content + golden data (shared, single copy) | ✅ | `0133635` (+plan `e050f88`) | 59 pure renames; oracle 693 green; PyInstaller datas dest ratified |
+| 2 | **T2** Relocate content + golden data (shared, single copy) | ✅ | `0133635` (+plan `e050f88`) | 59 pure renames; oracle 693 green; PyInstaller datas dest amended (`096f3b4`) |
 | 3 | **T3** Content loader with oracle-locked load order | ✅ | `689c020`, `84bfbca` (merge `000d71a`) | 48-file load order byte-identical to oracle fixture |
 | 3 | **T5** Python-semantics compatibility helpers (`py_compat.gd`) | ✅ | `1cd38e6` (merge `9130100`) | floor div, banker's round, tuple cmp, `parse_dice`, `bit_length` |
 | 3 | **T6** Bit-exact CPython MT19937 port | ✅ | `569b7af` (merge `be318e9`) | plan amended `050ba47` — see incident below |

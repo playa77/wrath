@@ -1,4 +1,4 @@
-# Version: 0.2.0 | 2026-11-02
+# Version: 0.2.0 | 2026-12-31
 from dataclasses import replace
 from pathlib import Path
 import json
@@ -15,6 +15,7 @@ def test_paths_precedence(cradle_home, monkeypatch):
     assert paths.saves == cradle_home / "saves"
     assert paths.backups == cradle_home / "backups"
     assert paths.logs == cradle_home / "logs"
+    assert paths.content == Path(__file__).resolve().parents[1] / "godot" / "content"
     assert not paths.saves.exists()  # path resolution is read-only
 
 

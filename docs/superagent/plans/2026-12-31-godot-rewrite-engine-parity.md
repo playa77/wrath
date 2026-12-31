@@ -263,7 +263,7 @@ git commit -m "Add Godot 4.8 scaffold and headless test runner"
 - Modify: `README.md` (verify-command paths)
 
 **Interfaces:**
-- Produces: `godot/content/` is the single canonical content location; `golden/` holds `hashes.json` + the five `.txt` scripts. `resolve_paths()` returns a `Paths` whose `content` is `<repo>/godot/content` (repo-checkout layout). Later Godot tasks load content via `res://content/**` (same files).
+- Produces: `godot/content/` is the single canonical content location; `golden/` holds `hashes.json` + the five `.txt` scripts. `resolve_paths()` returns a `Paths` whose `content` is `<repo>/godot/content` (repo-checkout layout; frozen bundles resolve content under `sys._MEIPASS/godot/content`). Later Godot tasks load content via `res://content/**` (same files).
 
 **Verify:** `cradle-content-check` passes and `python -m pytest -x -q` (full Python suite) is green.
 
@@ -278,13 +278,13 @@ git mv tests/golden golden
 
 - [ ] **Step 2: Point the Python loader at the new location**
 
-In `src/cradle/platform/config.py`, change the default content path to the repo-root-relative layout: content = `Path(__file__).resolve().parents[3] / "godot" / "content"` (parents: platform → cradle → src → repo). Preserve the `CRADLE_HOME` behavior for user data. Read the whole file first; keep `Paths` a frozen dataclass with the same fields.
+In `src/cradle/platform/config.py`, change the default content path to the repo-root-relative layout: content = `Path(__file__).resolve().parents[3] / "godot" / "content"` (parents: platform → cradle → src → repo). Preserve the `CRADLE_HOME` behavior for user data. Read the whole file first; keep `Paths` a frozen dataclass with the same fields. Note: when `sys.frozen` is true, content resolves to `sys._MEIPASS/godot/content` per the Step 3 amendment.
 
 - [ ] **Step 3: Update the remaining references**
 
 - `tests/test_campaigns.py`: golden script/hash paths `tests/golden/...` → `golden/...` (read the file, update every occurrence).
 - `tools/build_campaigns.py`: same treatment.
-- `deploy/pyinstaller.spec`: content datas source from `godot/content` (repo root) and the datas **destination** `'godot/content'`, landing data at `<bundle>/_internal/godot/content`. Amended 2026-12-31: the previously controller-ratified `'../godot/content'` destination is rejected by PyInstaller 6.22 ("DEST_DIR must not point outside of application's top-level directory"); frozen `resolve_paths()` now resolves via `sys._MEIPASS` (`<bundle>/_internal`) so bundle layout and runtime resolution agree.
+- `deploy/pyinstaller.spec`: content datas source from `godot/content` (repo root) and the datas **destination** `'godot/content'`, landing data at `<bundle>/_internal/godot/content`. Amended 2026-12-31: the previously controller-ratified `'../godot/content'` destination is rejected by PyInstaller 6.22 ("DEST_DIR must not point outside of application's top-level directory!"); frozen `resolve_paths()` now resolves via `sys._MEIPASS` (`<bundle>/_internal`) so bundle layout and runtime resolution agree.
 - `pyproject.toml`: `[tool.setuptools.package-data]` — remove the `content/**/*.json` and `content/*.txt` globs (content is no longer inside the package); keep assets globs.
 
 - [ ] **Step 4: Verify Python suite green**
