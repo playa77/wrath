@@ -21,17 +21,15 @@ oracle* during development and is removed only in a later phase (Plan 3).
 
 - You are on branch **`godot-parity`** (PR opened against `main`; the work
   lives in this branch/worktree). HEAD at handoff: see `git log -1`.
-- **Done & merged: Tasks 1–9 of 28** (foundations, determinism kernel,
-  content loader/audit, test runner, CI job). Godot suite: `8 files, 45
-  passed, 0 failures`. Python oracle untouched & green (693 tests; last
-  re-verified at Task 2).
-- **Next action: Task 10 — "State, command registry, engine core with
-  transactional dispatch"** (full text: plan §"Task 10"). No code exists for
-  it yet. A local branch `godot-parity-t10` / worktree
-  `.worktrees/godot-parity/t10` (at base `17007e5`) was prepared on the
-  original machine but its implementer produced zero artifacts twice —
-  start Task 10 with a **fresh** implementer (see §4, §6-T10).
-- Then T11 → T12 → T13…T26 → T27 (golden gate) → T28 (closeout), following
+- **Done & merged: Tasks 1–10 of 28** (foundations, determinism kernel,
+  content loader/audit, test runner, CI job, transactional engine core).
+  Godot suite: `9 files, 61 passed, 0 failures`. Python oracle untouched &
+  green (693 tests; last re-verified at Task 2).
+- **Next action: Task 11 — "Persistence and save I/O"** (full text: plan
+  §"Task 11"): `godot/sim/persistence.gd`, `godot/platform/paths.gd`,
+  `godot/platform/saveio.gd`, swap T10's placeholder sinks for real
+  SaveIO-backed ones, Python-save loadability fixture. See §6-T11.
+- Then T12 → T13…T26 → T27 (golden gate) → T28 (closeout), following
   the plan's wave table (§1 below).
 - All work is on `godot-parity`; `main` holds only docs (spec, plan, ignore
   commit). Nothing had been pushed before the PR; the PR carries the branch.
@@ -55,7 +53,7 @@ Plan = 28 tasks in 22 waves (table from the plan, statuses added here).
 | 4 | **T4** Content audit port (`contentaudit.gd`) | ✅ | `ead2b1a` (merge `704fac9`) | 15 check families, corruption tests, mutation-tested BFS |
 | 4 | **T7** SeededRng port (draw log, rollback, replay hash) | ✅ | `34fe98b`, `5c989c0` (merge `17007e5`) | fixture byte-identical under Python 3.12 |
 | 5 | **T9** Engine foundations (errors, events, types, support) | ✅ | `8233aed` (merge `a2e6fb3`) | 33-case cross-engine mutation matrix identical |
-| 6 | **T10** State, command registry, engine core w/ transactional dispatch | **NEXT** | — | stalled twice (zero artifacts); fresh dispatch needed |
+| 6 | **T10** State, command registry, engine core w/ transactional dispatch | ✅ | `b02a62d`→`a42c41e`, `3394c71` (merge `de5c5e0`) | recovered post-usage-limit; review fix round 1 (type-safe compares, args copy) |
 | 7 | **T11** Persistence + save I/O (`persistence.gd`, `paths.gd`, `saveio.gd`) | pending | — | see §6 |
 | 8 | **T12** Journey harness, `sim_cli`, parity driver, CI parity job | pending | — | see §6 |
 | 9 | **T13** creation director (+ first parity script) | pending | — | |
@@ -94,7 +92,10 @@ godot/
     events.gd                      event constructors (MSG/MENU/STATE/MAP/COMBAT/SFX_FLAG/SAVE_WRITTEN/ENDING/ERROR) + stamp
     types.gd                       SimTypes consts (all 17 Literal enums) + member/DTO validators (hand-written, error strings byte-exact)
     support.gd                     lookup guards, thaw, party helpers, require
-    directors/                     (empty — created by T10: .gitkeep)
+    state.gd                       GameState factory, invariants, clone/project (T10)
+    commands.gd                    67-verb registry + validate -> error records (T10)
+    engine.gd                      CradleEngine: dispatch, core handlers, build_engine (T10)
+    directors/                     (empty dir + .gitkeep — directors land in T13+)
   platform/
     contentload.gd                 load_all(content_dir) + envelope/dup validation + lint_strings + check()
     contentaudit.gd                audit(regs) -> Array[String]; 15 check families
@@ -115,20 +116,24 @@ docs/superagent/specs/2026-12-31-godot-4-rewrite-design.md
 docs/superagent/plans/2026-12-31-godot-rewrite-engine-parity.md   (Plan 1 — AMENDED on this branch: 3 plan amendments)
 ```
 
-Not yet existing (T10–T12 will add): `godot/sim/state.gd`,
-`godot/sim/commands.gd`, `godot/sim/engine.gd`,
-`godot/sim/persistence.gd`, `godot/platform/paths.gd`,
-`godot/platform/saveio.gd`, `godot/tests/harness/journey.gd`,
-`godot/tools/sim_cli.gd`, `tools/parity.py`, `godot/tests/test_contracts_gd.gd`,
-`godot/tests/test_saveio.gd`, etc. — all fully specified in the plan.
+Added by Task 10 (merged): `godot/sim/state.gd`, `godot/sim/commands.gd`,
+`godot/sim/engine.gd`, `godot/sim/directors/.gitkeep`,
+`godot/tests/test_contracts_gd.gd` (16 tests). Note `build_engine` still has
+placeholder in-memory sinks + `TODO(T11)` markers for T11 to replace.
+
+Not yet existing (T11–T12 will add): `godot/sim/persistence.gd`,
+`godot/platform/paths.gd`, `godot/platform/saveio.gd`,
+`godot/tests/harness/journey.gd`, `godot/tools/sim_cli.gd`,
+`tools/parity.py`, `godot/tests/test_saveio.gd`, etc. — all fully specified
+in the plan.
 
 ### Measured state at handoff
 
-- Godot suite (HEAD `704fac9`): `8 files, 45 passed, 0 failures`, exit 0
-  (the two non-summary stdout lines — the content-loader summary and one
+- Godot suite (HEAD `de5c5e0`): `9 files, 61 passed, 0 failures`, exit 0
+  (the non-summary stdout lines — content-loader summary lines and one
   deliberate negative-path printed line — are specified, asserted behavior).
 - Python oracle: `cradle-content-check` OK (48 registries); `pytest -q` =
-  **693 passed** (measured at T2; T3–T9 only added `godot/` files, so the
+  **693 passed** (measured at T2; T3–T10 only added `godot/` files, so the
   oracle stayed untouched; re-run to confirm when convenient).
 
 ### Incident log (things a successor must know)
@@ -138,15 +143,14 @@ Not yet existing (T10–T12 will add): `godot/sim/state.gd`,
    port was fixed against `_randommodule.c` v3.12.14 and the plan amended
    (`050ba47`). `godot/sim/mt19937.gd` is authoritative, not the plan text.
    The fixture is truth: never regenerate fixtures to force a pass.
-2. **T10 stalled twice due to a usage limit** — the implementer session
-   produced zero artifacts both times (clean worktree, no commits, no report).
-   The session finally reported the cause: **"OpenCode Go 5 hour usage limit
-   reached"** (provider quota exhausted for the model/account, not a logic
-   failure). The same zero-artifact signature hit T6/T7/T9 before and a chase
-   revived them; T10's sessions remained quota-blocked. For T10: dispatch a
-   **fresh** implementer when quota is available (or switch model/variant);
-   if the same session still returns zero artifacts, break the task up or
-   reconsider the assignment.
+2. **T10's "stall" was an OpenCode Go 5-hour usage limit ("OpenCode Go 5
+   hour usage limit reached"; provider quota, not a logic failure). The
+   session had in fact COMMITTED its work (`b02a62d`) before dying without
+   writing a report; the controller recovered it by cherry-pick onto the
+   then-current feature HEAD (`a42c41e`), then review + fix round 1
+   (`3394c71`) closed it. Lesson: when a session "completes" with zero
+   artifacts, check for uncommitted/unreachable commits (`git fsck
+   --unreachable`) and the branch head/date — the work may exist.
 3. **Job-board "completed" is unreliable** — it sometimes showed completed for
    sessions that had produced nothing. **Authoritative completion evidence =
    branch commits exist + report file exists** (git log of the task branch).
@@ -202,7 +206,7 @@ only on the original machine; this NEXT.md is the durable, tracked handoff.
     -s res://tests/harness/run_tests.gd -- --filter <substring>
   # omit --filter for the full suite; expect "N files, M passed, K failures"
   ```
-  Current full suite = `8 files, 45 passed, 0 failures` (see §1 measured state).
+  Current full suite = `9 files, 61 passed, 0 failures` (see §1 measured state).
 - **Python 3.12** (oracle) — **never use the system python3 (it is 3.14)**.
   Create a per-worktree venv with uv:
   ```bash
@@ -338,22 +342,24 @@ or breaks parity:
 
 Read the plan's task text for each; these are additions from earlier reviews:
 
-- **T10 (engine core) — fresh implementer**: TWO rulings were in the stalled
-  dispatch (keep them):
-  1. **`build_engine` placeholder sinks**: `SaveIO`/`Persistence` don't exist
-     until T11, so `CradleEngine.build_engine(seed, home)` wires the full chain
-     (Paths → ContentLoad.load_all + lint → Rng(seed) → State.new_game
-     placeholder phase boot) but with placeholder **in-memory sink Callables**
-     + `# TODO(T11): replace with SaveIO-backed sinks` marker. T11 swaps them.
-  2. The **purity scan** `Engine.` pattern must boundary-match so it does not
-     false-positive on `CradleEngine.` prefixes (use boundary-aware regex /
-     document exceptions). Verify the scan passes on all existing `godot/sim/`
-     files plus the three new ones.
-  Also: dispatchers scan `res://sim/directors/*.gd`, each director has
-  `const DIRECTOR_NAME := "<module>"`; missing module → `runtime_module_not_ported`
-  error record. T4 review minor: `contentaudit.gd:66-134` freezes the 67-verb
-  vocabulary as a const — reconcile/import from `commands.gd` when T10 lands
-  (or record as accepted debt with the const pointer).
+- **T10 (engine core) — DONE** (merged `de5c5e0`): `state.gd`, `commands.gd`
+  (67 verbs), `engine.gd` (`CradleEngine` dispatch + core handlers +
+  `build_engine` with placeholder sinks), `test_contracts_gd.gd` (16 tests).
+  Review fix round 1 added `_safe_eq`/`_truthy` type-safe guards and
+  `duplicate(false)` on nested director args. Carry-forward items for T11:
+  - `build_engine` still wires placeholder in-memory sinks — swap for real
+    `SaveIO`/`Persistence`-backed Callables (TODO(T11) markers at
+    engine.gd:147,163-165,176,426,433,487,499,510,577).
+  - `session_continue`, `backup_member`, `restore_member` handlers are
+    persistence stubs — complete them in T11 (reviewer minor notes: the
+    success return shape is `[Events.menu("post", {}, []), Events.state({"continued": slot})]`
+    and `backup_member`'s non-persistence half is `doc["roster"]` member
+    lookup / `runtime_unknown_member` / `backup_sink` / `Events.save_written`).
+  - `contentaudit.gd:66-134` freezes the 67-verb vocabulary as a const —
+    reconcile/import from `commands.gd` (now possible).
+  - Whole-branch note: `engine.gd:32` preloads `res://platform/contentload.gd`
+    inside `godot/sim/` — decide whether the purity gate should forbid
+    platform imports in sim (Python ADR-1 did).
 - **T11 (persistence/saveio)**: swap T10's placeholder sinks for real
   SaveIO-backed Callables; full `validate(doc, regs)` from `persistence.py`
   belongs here; `schema_version: Literal[1]` unowned const; Python-save
@@ -476,9 +482,9 @@ Plan 2's author must build on:
 2. Run the Godot suite: expect `8 files, 45 passed, 0 failures`.
 3. (Optional) run the Python oracle: `.venv/bin/cradle-content-check` +
    `.venv/bin/python -m pytest -q` → 693 passed.
-4. Dispatch a **fresh** implementer for **Task 10** (§6-T10 carry-notes;
-   brief from plan §"Task 10", §5 constraints, §3 environment).
-5. Proceed T11 → T12 → T13… → T27 → T28 per §1 wave table, following §4
+4. Dispatch an implementer for **Task 11** (§6-T11 carry-notes; brief from
+   plan §"Task 11", §5 constraints, §3 environment).
+5. Proceed T12 → T13… → T27 → T28 per §1 wave table, following §4
    methodology and §5 conventions.
 6. When T27+T28 close: record evidence, then write Plan 2 with
    `writing-plans` and continue.
