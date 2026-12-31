@@ -7,27 +7,9 @@
 extends "res://tests/harness/base_test.gd"
 
 const Journey := preload("res://tests/harness/journey.gd")
+const Paths := preload("res://platform/paths.gd")
+const PyJson := preload("res://sim/py_json.gd")
 const SimCli := preload("res://tools/sim_cli.gd")
-
-
-func _remove_tree(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	var dir := DirAccess.open(path)
-	if dir == null:
-		return
-	dir.list_dir_begin()
-	var entry := dir.get_next()
-	while entry != "":
-		if entry != "." and entry != "..":
-			var child := path.path_join(entry)
-			if dir.current_is_dir():
-				_remove_tree(child)
-			else:
-				DirAccess.remove_absolute(child)
-		entry = dir.get_next()
-	dir.list_dir_end()
-	DirAccess.remove_absolute(path)
 
 
 ## Fresh absolute isolated home (user://tmp-test-<tag>-<pid>-<usec>).
@@ -35,21 +17,12 @@ func _home(tag: String) -> String:
 	var rel := "user://tmp-test-%s-%d-%d" % [
 		tag, OS.get_process_id(), Time.get_ticks_usec()
 	]
-	_remove_tree(rel)
+	Paths.remove_tree(rel)
 	DirAccess.make_dir_recursive_absolute(rel)
 	var abs := ProjectSettings.globalize_path(rel)
 	while abs.ends_with("/"):
 		abs = abs.substr(0, abs.length() - 1)
 	return abs
-
-
-func _write_text(path: String, text: String) -> void:
-	var parent := path.get_base_dir()
-	if parent != "" and not DirAccess.dir_exists_absolute(parent):
-		DirAccess.make_dir_recursive_absolute(parent)
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	f.store_string(text)
-	f.close()
 
 
 func test_journey_builds_engine_in_isolated_home() -> void:
@@ -66,7 +39,7 @@ func test_journey_builds_engine_in_isolated_home() -> void:
 		"isolated home has no saves before any command"
 	)
 	t.is_true(j.e.data.has("menus"), "content tables loaded")
-	_remove_tree(home)
+	Paths.remove_tree(home)
 
 
 func test_journey_do_dispatch_and_director_scan_errors() -> void:
@@ -106,7 +79,7 @@ func test_journey_do_dispatch_and_director_scan_errors() -> void:
 		{"verb": "menu.choose", "actor": null, "args": {"configure": "sound"}},
 		"recorded command envelope"
 	)
-	_remove_tree(home)
+	Paths.remove_tree(home)
 
 
 func test_journey_path_bfs_matches_python_oracle() -> void:
@@ -137,13 +110,13 @@ func test_journey_path_bfs_matches_python_oracle() -> void:
 			clear_of_border = false
 	t.is_true(clear_of_border, "province-border squares are never entered")
 	t.eq(pos, [2, 2], "route ends at goal")
-	_remove_tree(home)
+	Paths.remove_tree(home)
 
 
 func test_sim_cli_parse_shorthand_and_json_lines() -> void:
 	var dir := _home("simcli_parse")
 	var path := dir.path_join("script.txt")
-	_write_text(
+	write_text(
 		path,
 		"# comment\n"
 		+ "\n"
@@ -175,26 +148,153 @@ func test_sim_cli_parse_shorthand_and_json_lines() -> void:
 		{"verb": "chr.add", "actor": 2, "args": {"member": 3}},
 		"full JSON-line command preserved"
 	)
-	_remove_tree(dir)
+	Paths.remove_tree(dir)
 
 
 func test_sim_cli_parse_rejects_bad_lines() -> void:
 	var dir := _home("simcli_bad")
 	var path := dir.path_join("bad.txt")
-	_write_text(path, "# ok\nchr.add {bad json}\n")
+	write_text(path, "# ok\nchr.add {bad json}\n")
 	var res: Dictionary = SimCli.parse_script(path)
 	t.is_true(not bool(res["ok"]), "bad payload rejected")
 	t.eq(res["error"], "%s:2: invalid command" % path, "exact path:lineno error")
 	t.eq(res["commands"], [], "no partial commands returned on error")
 	var path2 := dir.path_join("bad2.txt")
-	_write_text(path2, "{\"verb\": \"session.new\"\n")
+	write_text(path2, "{\"verb\": \"session.new\"\n")
 	var res2: Dictionary = SimCli.parse_script(path2)
 	t.is_true(not bool(res2["ok"]), "malformed JSON line rejected")
 	t.eq(res2["error"], "%s:1: invalid command" % path2, "exact JSON-line error")
 	# Python partition(" ") keeps a leading space in the payload; JSON tolerates it.
 	var path3 := dir.path_join("ok.txt")
-	_write_text(path3, "chr.add  {\"member\": 2}\n")
+	write_text(path3, "chr.add  {\"member\": 2}\n")
 	var res3: Dictionary = SimCli.parse_script(path3)
 	t.is_true(bool(res3["ok"]), "multi-space shorthand accepted")
 	t.eq(res3["commands"][0]["cmd"]["args"], {"member": 2}, "payload parsed")
-	_remove_tree(dir)
+	Paths.remove_tree(dir)
+
+
+func test_sim_cli_execute_dump_events_hash_and_summary() -> void:
+	var dir := _home("simcli_exec")
+	var script := dir.path_join("configure.txt")
+	write_text(script, "menu.choose {\"configure\": \"sound\"}\n")
+	var config := {
+		"window_scale": 1,
+		"time_lag": 4,
+		"sound": false,
+		"debug": false,
+		"version": "0.2.0",
+	}
+	var stream := [
+		{"kind": "STATE", "tick": 1, "data": {"config": config}},
+		{"kind": "SFX_FLAG", "tick": 1, "data": {"name": "config"}},
+	]
+	var event_hash: String = PyJson.event_stream_hash(stream)
+	var dump: Dictionary = SimCli.execute(PackedStringArray([
+		script, "--seed", "7", "--dump-events", "--home", dir
+	]))
+	t.eq(int(dump["exit_code"]), 0, "dump-events exit 0")
+	t.eq(str(dump["stderr"]), "", "dump-events stderr empty")
+	t.eq(
+		str(dump["stdout"]),
+		"%s\n%s\nREPLAY_HASH %s\n" % [
+			PyJson.dumps(stream[0]), PyJson.dumps(stream[1]), event_hash
+		],
+		"dump-events: canonical JSON line per event + final REPLAY_HASH"
+	)
+	var hashed: Dictionary = SimCli.execute(PackedStringArray([
+		script, "--seed", "7", "--hash", "--home", dir
+	]))
+	t.eq(int(hashed["exit_code"]), 0, "--hash exit 0")
+	t.eq(str(hashed["stderr"]), "", "--hash stderr empty")
+	t.eq(str(hashed["stdout"]), event_hash + "\n", "--hash prints only the hash")
+	var summary_res: Dictionary = SimCli.execute(PackedStringArray([
+		script, "--seed", "7", "--home", dir
+	]))
+	t.eq(int(summary_res["exit_code"]), 0, "summary exit 0")
+	t.eq(str(summary_res["stderr"]), "", "summary stderr empty")
+	var parser := JSON.new()
+	t.eq(parser.parse(str(summary_res["stdout"])), OK, "summary is valid JSON")
+	var parsed: Dictionary = parser.get_data()
+	t.eq(parsed.size(), 2, "summary top-level has two keys")
+	t.is_true(parsed.has("summary") and parsed.has("replay_hash"), "summary keys")
+	var summary: Dictionary = parsed["summary"]
+	t.eq(int(summary["tick"]), 1, "summary tick")
+	t.eq(str(summary["phase"]), "boot", "summary phase")
+	t.eq(summary["config_echo"]["sound"], false, "summary config_echo")
+	t.eq(str(summary["event_hash"]), event_hash, "summary event_hash")
+	t.eq(
+		str(parsed["replay_hash"]),
+		"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+		"empty draw log replay hash is sha256('')"
+	)
+	Paths.remove_tree(dir)
+
+
+func test_sim_cli_execute_blanks_save_written() -> void:
+	var dir := _home("simcli_save")
+	var fixture := FileAccess.get_file_as_string("res://tests/fixtures/python_save.json")
+	t.is_true(fixture.length() > 0, "python save fixture readable")
+	write_text(dir.path_join("saves/slot1.json"), fixture)
+	var script := dir.path_join("backup.txt")
+	write_text(script, "util.backup {\"member\": 1, \"slot\": 1}\n")
+	var expected_event := {"kind": "SAVE_WRITTEN", "tick": 1, "data": {}}
+	var expected_hash: String = PyJson.event_stream_hash([expected_event])
+	var dump: Dictionary = SimCli.execute(PackedStringArray([
+		script, "--seed", "7", "--dump-events", "--home", dir
+	]))
+	t.eq(int(dump["exit_code"]), 0, "backup dump exit 0: " + str(dump["stderr"]))
+	t.eq(str(dump["stderr"]), "", "backup dump stderr empty")
+	t.eq(
+		str(dump["stdout"]),
+		PyJson.dumps(expected_event) + "\nREPLAY_HASH " + expected_hash + "\n",
+		"SAVE_WRITTEN data blanked before dump + hash"
+	)
+	t.is_true(not str(dump["stdout"]).contains(dir), "host path absent from dump")
+	t.is_true(
+		FileAccess.file_exists(dir.path_join("backups/member1.json")),
+		"backup command really executed"
+	)
+	Paths.remove_tree(dir)
+
+
+func test_sim_cli_execute_error_paths() -> void:
+	var dir := _home("simcli_errors")
+	var bad_cmd := dir.path_join("bad_cmd.txt")
+	write_text(bad_cmd, "menu.choose {\"option\": 999}\n")
+	var res: Dictionary = SimCli.execute(PackedStringArray([
+		bad_cmd, "--seed", "7", "--dump-events", "--home", dir
+	]))
+	t.eq(int(res["exit_code"]), 1, "dispatch ERROR exits 1")
+	t.eq(str(res["stdout"]), "", "dispatch ERROR writes no stdout")
+	t.is_true(
+		str(res["stderr"]).begins_with(bad_cmd + ":1: "),
+		"dispatch ERROR prints path:lineno prefix"
+	)
+	t.is_true(
+		str(res["stderr"]).contains("Unknown option."),
+		"dispatch ERROR includes result payload"
+	)
+	var bad_json := dir.path_join("bad_json.txt")
+	write_text(bad_json, "chr.add {oops}\n")
+	var jres: Dictionary = SimCli.execute(PackedStringArray([
+		bad_json, "--home", dir
+	]))
+	t.eq(int(jres["exit_code"]), 1, "parse error exits 1")
+	t.eq(str(jres["stdout"]), "", "parse error writes no stdout")
+	t.eq(str(jres["stderr"]), bad_json + ":1: invalid command\n", "parse error message")
+	var missing: Dictionary = SimCli.execute(PackedStringArray([
+		dir.path_join("nope.txt"), "--home", dir
+	]))
+	t.eq(int(missing["exit_code"]), 1, "missing script exits 1")
+	t.is_true(
+		str(missing["stderr"]).contains("cannot read script"), "missing script message"
+	)
+	var no_script: Dictionary = SimCli.execute(PackedStringArray(["--seed", "7"]))
+	t.eq(int(no_script["exit_code"]), 1, "missing script arg exits 1")
+	t.is_true(str(no_script["stderr"]).contains("missing script"), "missing arg message")
+	var bad_seed: Dictionary = SimCli.execute(PackedStringArray([
+		bad_cmd, "--seed", "x", "--home", dir
+	]))
+	t.eq(int(bad_seed["exit_code"]), 1, "bad seed exits 1")
+	t.is_true(str(bad_seed["stderr"]).contains("invalid --seed"), "bad seed message")
+	Paths.remove_tree(dir)

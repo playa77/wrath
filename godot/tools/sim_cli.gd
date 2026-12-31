@@ -6,6 +6,9 @@
 ## and --home <dir> (isolated user-data root; Python's simcli uses a temp
 ## directory). --hash prints only the event-stream hash over the same
 ## SAVE_WRITTEN-blanked stream (simcli.py's summary["event_hash"]).
+##
+## execute(args) returns {exit_code, stdout, stderr} with the exact CLI bytes;
+## _init only parses user args, calls execute, emits the streams and quits.
 extends SceneTree
 
 const CradleEngine := preload("res://sim/engine.gd")
@@ -81,10 +84,22 @@ static func _invalid(path: String, lineno: int) -> Dictionary:
 
 
 func _init() -> void:
-	quit(_run(OS.get_cmdline_user_args()))
+	var result := execute(OS.get_cmdline_user_args())
+	var out: String = str(result["stdout"])
+	if out != "":
+		printraw(out)
+	var err: String = str(result["stderr"])
+	if err != "":
+		for line in err.trim_suffix("\n").split("\n"):
+			printerr(line)
+	quit(int(result["exit_code"]))
 
 
-func _run(args: PackedStringArray) -> int:
+## Run the CLI contract for `args` and return {exit_code, stdout, stderr}
+## with the exact bytes the process would emit (every printed line ends in
+## "\n"). Factored out of _init so tests can assert the dump/hash/summary/
+## error contracts without spawning a process.
+static func execute(args: PackedStringArray) -> Dictionary:
 	var script := ""
 	var seed_value := 7
 	var hash_only := false
@@ -95,13 +110,11 @@ func _run(args: PackedStringArray) -> int:
 		var arg: String = args[i]
 		if arg == "--seed":
 			if i + 1 >= args.size():
-				printerr("sim_cli: --seed requires an integer")
-				return 1
+				return _result(1, "", "sim_cli: --seed requires an integer\n")
 			i += 1
 			var raw: String = args[i]
 			if not raw.is_valid_int():
-				printerr("sim_cli: invalid --seed value: %s" % raw)
-				return 1
+				return _result(1, "", "sim_cli: invalid --seed value: %s\n" % raw)
 			seed_value = int(raw)
 		elif arg == "--hash":
 			hash_only = true
@@ -109,62 +122,61 @@ func _run(args: PackedStringArray) -> int:
 			dump_events = true
 		elif arg == "--home":
 			if i + 1 >= args.size():
-				printerr("sim_cli: --home requires a directory")
-				return 1
+				return _result(1, "", "sim_cli: --home requires a directory\n")
 			i += 1
 			home = args[i]
 		elif arg.begins_with("-"):
-			printerr("sim_cli: unrecognized argument %s" % arg)
-			return 1
+			return _result(1, "", "sim_cli: unrecognized argument %s\n" % arg)
 		elif script == "":
 			script = arg
 		else:
-			printerr("sim_cli: unexpected argument %s" % arg)
-			return 1
+			return _result(1, "", "sim_cli: unexpected argument %s\n" % arg)
 		i += 1
 	if script == "":
-		printerr("sim_cli: missing script path")
-		return 1
+		return _result(1, "", "sim_cli: missing script path\n")
 	var parsed: Dictionary = parse_script(script)
 	if not bool(parsed["ok"]):
-		printerr(str(parsed["error"]))
-		return 1
+		return _result(1, "", str(parsed["error"]) + "\n")
 	var temp_home := ""
 	if home == "":
 		temp_home = ProjectSettings.globalize_path(
 			"user://sim_cli_tmp_%d" % OS.get_process_id()
 		)
-		_remove_tree(temp_home)
+		Paths.remove_tree(temp_home)
 		home = temp_home
 	var engine = CradleEngine.build_engine(seed_value, home)
 	if engine == null:
-		printerr("sim_cli: build_engine failed")
 		if temp_home != "":
-			_remove_tree(temp_home)
-		return 1
+			Paths.remove_tree(temp_home)
+		return _result(1, "", "sim_cli: build_engine failed\n")
 	var stream: Array = []
 	for entry in parsed["commands"]:
 		var result: Array = engine.dispatch(entry["cmd"])
 		for ev in result:
 			if ev["kind"] == "ERROR":
-				printerr(
-					"%s:%d: %s" % [script, int(entry["lineno"]), PyJson.dumps(result)]
-				)
 				if temp_home != "":
-					_remove_tree(temp_home)
-				return 1
+					Paths.remove_tree(temp_home)
+				return _result(
+					1,
+					"",
+					"%s:%d: %s\n" % [
+						script, int(entry["lineno"]), PyJson.dumps(result)
+					]
+				)
 		for ev in result:
 			var masked: Dictionary = ev.duplicate(false)
 			masked["data"] = {} if ev["kind"] == "SAVE_WRITTEN" else ev["data"]
 			stream.append(masked)
 	var event_hash: String = PyJson.event_stream_hash(stream)
-	var code := 0
+	var stdout := ""
 	if hash_only:
-		print(event_hash)
+		stdout = event_hash + "\n"
 	elif dump_events:
+		var lines := PackedStringArray()
 		for ev in stream:
-			print(PyJson.dumps(ev))
-		print("REPLAY_HASH " + event_hash)
+			lines.append(PyJson.dumps(ev))
+		lines.append("REPLAY_HASH " + event_hash)
+		stdout = "\n".join(lines) + "\n"
 	else:
 		var summary: Dictionary = State.project(engine.s)
 		summary["event_hash"] = event_hash
@@ -172,42 +184,26 @@ func _run(args: PackedStringArray) -> int:
 			{"summary": summary, "replay_hash": _replay_hash(engine)}
 		)
 		if not bool(dumped[0]):
-			printerr("sim_cli: %s" % str(dumped[1]))
-			code = 1
-		else:
-			print(str(dumped[1]))
+			if temp_home != "":
+				Paths.remove_tree(temp_home)
+			return _result(1, "", "sim_cli: %s\n" % str(dumped[1]))
+		stdout = str(dumped[1]) + "\n"
 	if temp_home != "":
-		_remove_tree(temp_home)
-	return code
+		Paths.remove_tree(temp_home)
+	return _result(0, stdout, "")
+
+
+static func _result(code: int, stdout: String, stderr: String) -> Dictionary:
+	return {"exit_code": code, "stdout": stdout, "stderr": stderr}
 
 
 ## engine.rng.replay_hash() except for the empty draw log: Godot 4.8's
 ## HashingContext.update rejects zero-length buffers (PyJson.sha256_hex("")
 ## logs an ERROR and returns the right digest only after the noise), so the
 ## empty log's SHA-256 of "" is finished directly with no update call.
-func _replay_hash(engine) -> String:
+static func _replay_hash(engine) -> String:
 	if (engine.rng.log as Array).is_empty():
 		var ctx := HashingContext.new()
 		ctx.start(HashingContext.HASH_SHA256)
 		return ctx.finish().hex_encode()
 	return engine.rng.replay_hash()
-
-
-func _remove_tree(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	var dir := DirAccess.open(path)
-	if dir == null:
-		return
-	dir.list_dir_begin()
-	var entry := dir.get_next()
-	while entry != "":
-		if entry != "." and entry != "..":
-			var child := path.path_join(entry)
-			if dir.current_is_dir():
-				_remove_tree(child)
-			else:
-				DirAccess.remove_absolute(child)
-		entry = dir.get_next()
-	dir.list_dir_end()
-	DirAccess.remove_absolute(path)

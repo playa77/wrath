@@ -156,6 +156,29 @@ static func save_config(cfg) -> Variant:
 	return {}
 
 
+## Recursive directory removal shared by sim_cli's temporary home and the test
+## harnesses: missing or unopenable paths are a no-op; directories recurse,
+## files are removed individually, then the directory itself.
+static func remove_tree(path: String) -> void:
+	if not DirAccess.dir_exists_absolute(path):
+		return
+	var dir := DirAccess.open(path)
+	if dir == null:
+		return
+	dir.list_dir_begin()
+	var entry := dir.get_next()
+	while entry != "":
+		if entry != "." and entry != "..":
+			var child := path.path_join(entry)
+			if dir.current_is_dir():
+				remove_tree(child)
+			else:
+				DirAccess.remove_absolute(child)
+		entry = dir.get_next()
+	dir.list_dir_end()
+	DirAccess.remove_absolute(path)
+
+
 # --- internals -----------------------------------------------------------
 
 

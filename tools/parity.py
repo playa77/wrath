@@ -89,6 +89,18 @@ def godot_dump(script: Path, godot: str) -> list[str]:
         return proc.stdout.splitlines()
 
 
+def diff_lines(rel: str, expected: list[str], actual: list[str]) -> list[str]:
+    return list(
+        difflib.unified_diff(
+            expected,
+            actual,
+            fromfile=f"python {rel}",
+            tofile=f"godot {rel}",
+            lineterm="",
+        )
+    )
+
+
 def find_godot() -> str:
     env = os.environ.get("GODOT")
     if env:
@@ -136,13 +148,7 @@ def main() -> int:
             print(f"PARITY OK {rel}")
             continue
         failed = True
-        diff = difflib.unified_diff(
-            expected,
-            actual,
-            fromfile=f"python {rel}",
-            tofile=f"godot {rel}",
-            lineterm="",
-        )
+        diff = diff_lines(rel, expected, actual)
         print(f"PARITY FAIL {rel}")
         print("\n".join(diff))
     return 1 if failed else 0

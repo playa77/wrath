@@ -37,30 +37,10 @@ func _err_kind(v: Variant) -> String:
 	return str((v as Dictionary).get("__err__", ""))
 
 
-func _remove_tree(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	var dir := DirAccess.open(path)
-	if dir == null:
-		return
-	dir.list_dir_begin()
-	var entry := dir.get_next()
-	while entry != "":
-		if entry != "." and entry != "..":
-			var child := path.path_join(entry)
-			if dir.current_is_dir():
-				_remove_tree(child)
-			else:
-				DirAccess.remove_absolute(child)
-		entry = dir.get_next()
-	dir.list_dir_end()
-	DirAccess.remove_absolute(path)
-
-
 ## Fresh absolute home for one test (mirrors the Python cradle_home fixture).
 func _home(name: String) -> String:
 	var rel := "user://t11_saveio/" + name
-	_remove_tree(rel)
+	Paths.remove_tree(rel)
 	DirAccess.make_dir_recursive_absolute(rel)
 	var abs := ProjectSettings.globalize_path(rel)
 	while abs.ends_with("/"):
@@ -70,15 +50,6 @@ func _home(name: String) -> String:
 
 func _paths(home: String) -> Paths:
 	return Paths.new(home, "res://content")
-
-
-func _write_text(path: String, text: String) -> void:
-	var parent := path.get_base_dir()
-	if parent != "" and not DirAccess.dir_exists_absolute(parent):
-		DirAccess.make_dir_recursive_absolute(parent)
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	f.store_string(text)
-	f.close()
 
 
 func _read_text(path: String) -> String:
@@ -122,7 +93,7 @@ func _fixture_regs() -> Dictionary:
 func _fixture_doc(tag: String = "fixture_doc") -> Dictionary:
 	var home := _home(tag)
 	var paths := _paths(home)
-	_write_text(paths.saves.path_join("slot1.json"), _fixture_text())
+	write_text(paths.saves.path_join("slot1.json"), _fixture_text())
 	var regs := _fixture_regs()
 	var validator := func(doc): return Persistence.validate(doc, regs)
 	var doc: Variant = SaveIO.read_slot(1, paths, validator)
@@ -206,7 +177,7 @@ func test_corrupt_slot_is_save_error() -> void:
 		i += 1
 		var path := paths.saves.path_join("slot0.json")
 		DirAccess.make_dir_recursive_absolute(paths.saves)
-		_write_text(path, str(case[0]))
+		write_text(path, str(case[0]))
 		var res: Variant = SaveIO.read_slot(0, paths)
 		t.eq(_err_kind(res), "SaveError", str(case[0]) + ": SaveError")
 		t.is_true(
@@ -280,7 +251,7 @@ func test_corrupt_backup_and_symlink() -> void:
 	var paths := _paths(_home("corrupt_backup"))
 	DirAccess.make_dir_recursive_absolute(paths.backups)
 	var backup := paths.backups.path_join("member1.json")
-	_write_text(backup, '{"schema_version": 1, "member": {}}')
+	write_text(backup, '{"schema_version": 1, "member": {}}')
 	var res: Variant = SaveIO.restore_member("member1.json", paths)
 	t.eq(_err_kind(res), "SaveError", "empty member rejected")
 	t.is_true(_err_msg(res).contains("missing fields"), "message mentions missing fields")
@@ -316,7 +287,7 @@ func test_erase_requires_literal_confirmation_and_preserves_backups() -> void:
 	var target: Variant = SaveIO.write_slot(0, _envelope(), paths)
 	DirAccess.make_dir_recursive_absolute(paths.backups)
 	var backup := paths.backups.path_join("member1.json")
-	_write_text(backup, "separate export")
+	write_text(backup, "separate export")
 	for declined in [false, null, 1, "yes"]:
 		var res: Variant = SaveIO.erase_all(declined, paths)
 		t.is_true(not _is_err(res), "declined " + str(declined) + ": no error")
@@ -363,7 +334,7 @@ func test_config_default_recovery() -> void:
 	for text in contents:
 		var path := _home("config_defaults_" + str(i)).path_join("config.json")
 		i += 1
-		_write_text(path, text)
+		write_text(path, text)
 		var cfg: Dictionary = Paths.load_config(path, {})
 		t.eq(cfg["window_scale"], 1, text + ": window_scale default")
 		t.eq(cfg["time_lag"], 4, text + ": time_lag default")
@@ -429,7 +400,7 @@ func test_python_save_fixture_validates_and_restores() -> void:
 	t.is_true(fixture.length() > 0, "fixture readable from res://")
 	var home := _home("fixture_load")
 	var paths := _paths(home)
-	_write_text(paths.saves.path_join("slot1.json"), fixture)
+	write_text(paths.saves.path_join("slot1.json"), fixture)
 	var regs := _fixture_regs()
 	t.is_true(not regs.is_empty(), "content pack loaded")
 	var validator := func(doc): return Persistence.validate(doc, regs)
@@ -492,7 +463,7 @@ func test_python_save_byte_parity() -> void:
 func test_engine_loads_python_save_and_continues() -> void:
 	var home := _home("engine_continue")
 	var paths := _paths(home)
-	_write_text(paths.saves.path_join("slot1.json"), _fixture_text())
+	write_text(paths.saves.path_join("slot1.json"), _fixture_text())
 	var e: CradleEngine = CradleEngine.build_engine(7, home)
 	t.eq(e.s["phase"], "boot", "build_engine starts in the boot placeholder")
 	var evs: Array = _dispatch(e, "session.continue", {"slot": 1})
@@ -524,7 +495,7 @@ func test_engine_loads_python_save_and_continues() -> void:
 	t.eq(written["engine"]["roster"].size(), 6, "Godot save carries the roster")
 	t.eq(written["engine"]["phase"], "post", "Godot save is a post snapshot")
 	# Corrupting the slot turns continue into an ERROR event, no partial apply.
-	_write_text(paths.saves.path_join("slot1.json"), "{")
+	write_text(paths.saves.path_join("slot1.json"), "{")
 	_dispatch(e, "session.quit_to_menu")
 	var before_state: String = JSON.stringify(e.s)
 	var bad_evs: Array = _dispatch(e, "session.continue", {"slot": 1})
@@ -572,7 +543,7 @@ func test_engine_save_and_autosave_wiring() -> void:
 func test_engine_backup_and_restore_flow() -> void:
 	var home := _home("engine_backup")
 	var paths := _paths(home)
-	_write_text(paths.saves.path_join("slot1.json"), _fixture_text())
+	write_text(paths.saves.path_join("slot1.json"), _fixture_text())
 	var e: CradleEngine = CradleEngine.build_engine(7, home)
 	# util.backup is a boot-phase verb with member + slot args.
 	var evs: Array = _dispatch(e, "util.backup", {"member": 1, "slot": 1})
