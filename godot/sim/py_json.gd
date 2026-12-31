@@ -5,14 +5,20 @@
 ## separators=(",", ":")) byte-for-byte over the canonical payload domain:
 ## ASCII strings, ints, bools, null, lists and dicts (plus \uxxxx escaping for
 ## BMP non-ASCII, which the audit bans from real event payloads anyway).
+## Dict keys may be homogeneous str, int or bool: str keys sort
+## lexicographically (codepoint order), int keys sort numerically and emit
+## quoted decimal strings, bool keys sort False < True and emit "false" /
+## "true" exactly like CPython's key encoder. Mixed/unsupported key kinds are
+## outside the payload domain (CPython raises TypeError for mixed str/int);
+## they report loudly and fall back to a deterministic safe rendering.
 ## Hand-rolled on purpose: Godot's JSON.stringify formats floats and escapes
 ## differently, so it must never be used where parity output is hashed.
 class_name PyJson
 
 
-## Canonical JSON text for v. Dict keys sort by String < (codepoint order —
-## the same order Python's sort_keys uses for str keys) and are escaped after
-## sorting; separators are compact (",", ":").
+## Canonical JSON text for v. Dict keys follow CPython sort_keys rules per
+## homogeneous key kind and are escaped after sorting; separators are compact
+## (",", ":").
 static func dumps(v: Variant) -> String:
 	match typeof(v):
 		TYPE_NIL:
@@ -29,18 +35,95 @@ static func dumps(v: Variant) -> String:
 				items.append(dumps(item))
 			return "[" + ",".join(items) + "]"
 		TYPE_DICTIONARY:
-			var keys: Array = v.keys()
-			keys.sort()
-			var members := PackedStringArray()
-			for k in keys:
-				members.append(_quote(k) + ":" + dumps(v[k]))
-			return "{" + ",".join(members) + "}"
+			return _dumps_dict(v)
 		TYPE_FLOAT:
 			push_error("PyJson.dumps: floats are banned from canonical payloads (int/bool/null/string/list/dict only); got %s" % [str(v)])
 			return "null"
 		_:
 			push_error("PyJson.dumps: unsupported payload type %d" % [typeof(v)])
 			return "null"
+
+
+## Classify dict key types: "string", "int" or "bool" when homogeneous;
+## "other" for mixed or unsupported key types (empty maps to "string" — no
+## keys to emit).
+static func _key_kind(keys: Array) -> String:
+	if keys.is_empty():
+		return "string"
+	var kind := ""
+	for k in keys:
+		var kt := ""
+		match typeof(k):
+			TYPE_STRING:
+				kt = "string"
+			TYPE_INT:
+				kt = "int"
+			TYPE_BOOL:
+				kt = "bool"
+			_:
+				return "other"
+		if kind == "":
+			kind = kt
+		elif kind != kt:
+			return "other"
+	return kind
+
+
+## CPython's dict key string: str keys verbatim, ints decimal, bools
+## lowercase true/false (CPython encodes bool keys as "true"/"false").
+## Remaining types are fallback-only (outside the payload domain).
+static func _key_text(k: Variant) -> String:
+	match typeof(k):
+		TYPE_STRING:
+			return k
+		TYPE_BOOL:
+			return "true" if k else "false"
+		TYPE_INT:
+			return str(k)
+		TYPE_NIL:
+			return "null"
+		_:
+			return str(k)
+
+
+static func _dumps_dict(d: Dictionary) -> String:
+	var keys: Array = d.keys()
+	var kind := _key_kind(keys)
+	if kind == "other":
+		push_error("PyJson.dumps: dict keys must be homogeneous str, int or bool in the canonical payload domain; got mixed/unsupported key types, emitting deterministic fallback")
+		return _dumps_fallback_dict(d, keys)
+	var ordered: Array = keys.duplicate()
+	match kind:
+		"int":
+			ordered.sort()
+		"bool":
+			ordered.sort_custom(
+				func(a, b): return (0 if not a else 1) < (0 if not b else 1)
+			)
+		_:
+			ordered.sort()
+	var members := PackedStringArray()
+	for k in ordered:
+		members.append(_quote(_key_text(k)) + ":" + dumps(d[k]))
+	return "{" + ",".join(members) + "}"
+
+
+## Deterministic best-effort rendering for out-of-domain key types (mixed
+## str/int, floats, containers): sort by (Variant type, key text, value
+## text) so dictionary insertion order never affects output and no typed
+## conversion can raise.
+static func _dumps_fallback_dict(d: Dictionary, keys: Array) -> String:
+	var rows: Array = []
+	for k in keys:
+		var key_text: String = _key_text(k)
+		var value_text: String = dumps(d[k])
+		var token: String = "%d|%s|%s" % [typeof(k), key_text, value_text]
+		rows.append([token, _quote(key_text) + ":" + value_text])
+	rows.sort_custom(func(a, b): return str(a[0]) < str(b[0]))
+	var members := PackedStringArray()
+	for row in rows:
+		members.append(str(row[1]))
+	return "{" + ",".join(members) + "}"
 
 
 ## CPython's string escaping: two-char escapes for " \ \n \t \r \b \f; \u00xx
