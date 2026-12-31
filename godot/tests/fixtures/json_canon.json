@@ -1,0 +1,286 @@
+{
+  "cases": [
+    {
+      "name": "empty_dict",
+      "payload": {},
+      "expect": "{}",
+      "expect_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "name": "empty_list",
+      "payload": [],
+      "expect": "[]",
+      "expect_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "empty_string",
+      "payload": "",
+      "expect": "\"\"",
+      "expect_sha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+    },
+    {
+      "name": "bare_int",
+      "payload": 7,
+      "expect": "7",
+      "expect_sha256": "7902699be42c8a8e46fbbb4501726517e86b22c56a189f7625a6da49081b2451"
+    },
+    {
+      "name": "bare_negative_int",
+      "payload": -5,
+      "expect": "-5",
+      "expect_sha256": "37aa1ccf80e481832b2db282d4d4f895ee1e31219b7d0f6aee8dc8968828341b"
+    },
+    {
+      "name": "bare_bool_true",
+      "payload": true,
+      "expect": "true",
+      "expect_sha256": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+    },
+    {
+      "name": "bare_bool_false",
+      "payload": false,
+      "expect": "false",
+      "expect_sha256": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+    },
+    {
+      "name": "bare_null",
+      "payload": null,
+      "expect": "null",
+      "expect_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    },
+    {
+      "name": "bare_string",
+      "payload": "hi",
+      "expect": "\"hi\"",
+      "expect_sha256": "b49177e05868b7af8e82a644c1ce20e521af46497adeaffe861d294d9b4bb75e"
+    },
+    {
+      "name": "sort_order_stress",
+      "payload": {
+        "zulu": 1,
+        "Alpha": 2,
+        "Zebra": 3,
+        "a": 4,
+        "aa": 5,
+        "a b": 6,
+        "a\nb": 7,
+        "a\u0001c": 8,
+        "nested": {
+          "yankee": [
+            1,
+            2
+          ],
+          "bravo": {
+            "z": 0,
+            "a": -1,
+            "m": 2
+          }
+        }
+      },
+      "expect": "{\"Alpha\":2,\"Zebra\":3,\"a\":4,\"a\\u0001c\":8,\"a\\nb\":7,\"a b\":6,\"aa\":5,\"nested\":{\"bravo\":{\"a\":-1,\"m\":2,\"z\":0},\"yankee\":[1,2]},\"zulu\":1}",
+      "expect_sha256": "c0ecdf12bf108bc0cd9949e69be681d433f26b41d022582f1e9f0d7625a36761"
+    },
+    {
+      "name": "ints",
+      "payload": {
+        "zero": 0,
+        "one": 1,
+        "neg": -5,
+        "i32_max": 2147483647,
+        "i32_min": -2147483648,
+        "big": 9007199254740992,
+        "neg_big": -9007199254740992
+      },
+      "expect": "{\"big\":9007199254740992,\"i32_max\":2147483647,\"i32_min\":-2147483648,\"neg\":-5,\"neg_big\":-9007199254740992,\"one\":1,\"zero\":0}",
+      "expect_sha256": "98c0623ca674befe4547f3ff4eb03731d015295b8063eeb354b48e6df49a39e3"
+    },
+    {
+      "name": "bare_ints_list",
+      "payload": [
+        0,
+        1,
+        -5,
+        2147483647,
+        -2147483648,
+        9007199254740992,
+        -9007199254740992
+      ],
+      "expect": "[0,1,-5,2147483647,-2147483648,9007199254740992,-9007199254740992]",
+      "expect_sha256": "ed30306f0346e6fd7c113df2865c937c7308734b46bc559f91c310d4364b9a42"
+    },
+    {
+      "name": "bools",
+      "payload": {
+        "yes": true,
+        "no": false,
+        "list": [
+          true,
+          false,
+          true
+        ]
+      },
+      "expect": "{\"list\":[true,false,true],\"no\":false,\"yes\":true}",
+      "expect_sha256": "847197dc72ab7846cfa91f24d6666368c5097a393d1e012e0d4275cc434bc52d"
+    },
+    {
+      "name": "nulls",
+      "payload": {
+        "a": null,
+        "b": [
+          null,
+          1,
+          null
+        ],
+        "c": {
+          "d": null
+        }
+      },
+      "expect": "{\"a\":null,\"b\":[null,1,null],\"c\":{\"d\":null}}",
+      "expect_sha256": "d02ed36833f48026018e6b7d9dc23b4d5142093ee0886115628708070b7026aa"
+    },
+    {
+      "name": "lists_of_dicts",
+      "payload": [
+        {
+          "id": 2,
+          "tag": "beta"
+        },
+        {
+          "id": 1,
+          "tag": "alpha"
+        },
+        {
+          "id": 3,
+          "tag": "gamma",
+          "extra": null
+        }
+      ],
+      "expect": "[{\"id\":2,\"tag\":\"beta\"},{\"id\":1,\"tag\":\"alpha\"},{\"extra\":null,\"id\":3,\"tag\":\"gamma\"}]",
+      "expect_sha256": "e737576832341012b7153dbf7683083211ac4d327566449dfcb253654e074f70"
+    },
+    {
+      "name": "quote_backslash_newline_tab",
+      "payload": "a\"b\\c\nd\te",
+      "expect": "\"a\\\"b\\\\c\\nd\\te\"",
+      "expect_sha256": "e0127043d1716c8ca6a938b7e89d96244bbca272dba3306802222a2daf1fecb7"
+    },
+    {
+      "name": "consecutive_quotes",
+      "payload": "\"\"\"",
+      "expect": "\"\\\"\\\"\\\"\"",
+      "expect_sha256": "c2dc5f34b2523c95ab20ec470a598e1a9358970d4dbba0b27fe60fa60f77ba5e"
+    },
+    {
+      "name": "consecutive_backslashes",
+      "payload": "\\\\\\",
+      "expect": "\"\\\\\\\\\\\\\"",
+      "expect_sha256": "934c0470f2d447e3f95ce085d8a5d4c9c5b6e2533d4c021808eda7c26911ad9b"
+    },
+    {
+      "name": "consecutive_newlines_tabs",
+      "payload": "\n\n\n\t\t",
+      "expect": "\"\\n\\n\\n\\t\\t\"",
+      "expect_sha256": "3a8b4d3cb9f76676d3a2d91501ff859bae64a2f68540536d1902f9e1e2d8404a"
+    },
+    {
+      "name": "control_chars",
+      "payload": "\u0000\u0001\u001f\r\b\f",
+      "expect": "\"\\u0000\\u0001\\u001f\\r\\b\\f\"",
+      "expect_sha256": "d5d80ba786fc4a2802b128033e2fe49a6fcf92af71f352f81d815b88c38db4b7"
+    },
+    {
+      "name": "del_not_escaped",
+      "payload": "a\u007fb",
+      "expect": "\"a\\u007fb\"",
+      "expect_sha256": "4871a62320e7703697d04455c205a014c2996dd4a131f7c5275ecacab6e6521e"
+    },
+    {
+      "name": "non_ascii_bmp",
+      "payload": "caf\u00e9",
+      "expect": "\"caf\\u00e9\"",
+      "expect_sha256": "ee08d8beb64c89c25fe7f583c6b522f7f380aab939035ec58d3fcdba24c881e1"
+    },
+    {
+      "name": "mixed_escapes",
+      "payload": {
+        "desc": "He said \"hi\"\\bye\n\tthen left",
+        "values": [
+          1,
+          true,
+          null,
+          -5,
+          9007199254740992
+        ],
+        "inner": {
+          "b": [
+            "\t",
+            "\n"
+          ],
+          "a": 2
+        }
+      },
+      "expect": "{\"desc\":\"He said \\\"hi\\\"\\\\bye\\n\\tthen left\",\"inner\":{\"a\":2,\"b\":[\"\\t\",\"\\n\"]},\"values\":[1,true,null,-5,9007199254740992]}",
+      "expect_sha256": "f3f18467beaafcb7e1905c569ef5bbc6a9d251e62a7add3a8300b985954a45d1"
+    }
+  ],
+  "stream_case": {
+    "stream": [
+      {
+        "tick": 0,
+        "data": {
+          "txt_id": "intro_1",
+          "fmt": {
+            "name": "Voss"
+          }
+        },
+        "kind": "MSG"
+      },
+      {
+        "data": {
+          "treasury": 65000,
+          "labor": -5,
+          "sites": {
+            "z": [
+              1,
+              2
+            ],
+            "a": []
+          }
+        },
+        "tick": 1,
+        "kind": "STATE"
+      },
+      {
+        "kind": "COMBAT",
+        "tick": 2,
+        "data": {
+          "round": 1,
+          "hits": [
+            true,
+            false,
+            true
+          ],
+          "log": "crit \"left\"\nmiss\t\\ok",
+          "seed": 9007199254740992
+        }
+      },
+      {
+        "tick": 3,
+        "data": {
+          "verb": "recruit",
+          "reason": "bad seed \"42\"\\retry\n"
+        },
+        "kind": "ERROR"
+      },
+      {
+        "data": {
+          "path": "saves/world_42.json"
+        },
+        "kind": "SAVE_WRITTEN",
+        "tick": 4
+      }
+    ],
+    "expect_dumps": "[{\"data\":{\"fmt\":{\"name\":\"Voss\"},\"txt_id\":\"intro_1\"},\"kind\":\"MSG\",\"tick\":0},{\"data\":{\"labor\":-5,\"sites\":{\"a\":[],\"z\":[1,2]},\"treasury\":65000},\"kind\":\"STATE\",\"tick\":1},{\"data\":{\"hits\":[true,false,true],\"log\":\"crit \\\"left\\\"\\nmiss\\t\\\\ok\",\"round\":1,\"seed\":9007199254740992},\"kind\":\"COMBAT\",\"tick\":2},{\"data\":{\"reason\":\"bad seed \\\"42\\\"\\\\retry\\n\",\"verb\":\"recruit\"},\"kind\":\"ERROR\",\"tick\":3},{\"data\":{\"path\":\"saves/world_42.json\"},\"kind\":\"SAVE_WRITTEN\",\"tick\":4}]",
+    "expect_hash": "33a01ece361147aed0bd0e31ee31646f61e2313e876a47fd81fb70126ce8e816"
+  }
+}
