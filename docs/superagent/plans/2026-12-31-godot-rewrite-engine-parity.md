@@ -252,10 +252,15 @@ git commit -m "Add Godot 4.8 scaffold and headless test runner"
 - Move: `src/cradle/content/**` → `godot/content/**` (git mv, no content edits)
 - Move: `tests/golden/**` → `golden/**` (git mv)
 - Modify: `src/cradle/platform/config.py` (content path resolution)
+- Modify: `src/cradle/platform/contentload.py` (`check_main` default content path)
 - Modify: `tests/test_campaigns.py` (golden path)
+- Modify: `tests/test_content_pack.py` (audit ROOT paths)
 - Modify: `tools/build_campaigns.py` (golden path, if it references `tests/golden`)
+- Modify: `tools/build_content.py` (`OUT` path — without it the reproducibility test runs against a dead path)
+- Modify: `tests/traces/test_all_feats.py`, `tests/traces/test_quest_gates.py` (golden path `parents` fix)
 - Modify: `deploy/pyinstaller.spec` (content datas path)
 - Modify: `pyproject.toml` (remove in-package content globs)
+- Modify: `README.md` (verify-command paths)
 
 **Interfaces:**
 - Produces: `godot/content/` is the single canonical content location; `golden/` holds `hashes.json` + the five `.txt` scripts. `resolve_paths()` returns a `Paths` whose `content` is `<repo>/godot/content` (repo-checkout layout). Later Godot tasks load content via `res://content/**` (same files).
@@ -279,7 +284,7 @@ In `src/cradle/platform/config.py`, change the default content path to the repo-
 
 - `tests/test_campaigns.py`: golden script/hash paths `tests/golden/...` → `golden/...` (read the file, update every occurrence).
 - `tools/build_campaigns.py`: same treatment.
-- `deploy/pyinstaller.spec`: content datas now source from `../godod/content` — correct to `../godot/content` relative to the spec file; keep the bundled destination layout unchanged so the packaged smoke still finds it.
+- `deploy/pyinstaller.spec`: content datas source from `godot/content` (repo root) and the datas **destination** becomes `'../godot/content'` — mirroring the new `parents[3]` runtime resolution so the bundle layout keeps matching it (the old `'cradle/content'` destination would land data at `<bundle>/_internal/cradle/content` while the frozen module resolves `<bundle>/godot/content`, breaking the packaged smoke). Controller-ratified 2026-12-31 per the Task 2 review's layout analysis.
 - `pyproject.toml`: `[tool.setuptools.package-data]` — remove the `content/**/*.json` and `content/*.txt` globs (content is no longer inside the package); keep assets globs.
 
 - [ ] **Step 4: Verify Python suite green**
