@@ -1,0 +1,6 @@
+# Version: 0.2.0 | 2026-12-31
+# Godot 4 generated files
+.godot/
+*.translation
+export_presets.cfg.orig
+builds/

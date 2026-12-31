@@ -1,4 +1,4 @@
-# Version: 0.2.0 | 2026-11-02
+# Version: 0.2.0 | 2026-12-31
 """Spec §5.0 / WP-1.5: fail-fast immutable registry loading and string lint."""
 
 import argparse
@@ -12,6 +12,7 @@ from types import MappingProxyType
 from typing import Callable
 
 from cradle.engine.errors import ContentError
+from cradle.platform.config import resolve_paths
 
 ORDER = ("registries", "world", "scripts", "text", "presentation")
 C8_BLOCKLIST = (
@@ -139,15 +140,11 @@ def lint_strings(regs: Registries, blocklist: tuple[str, ...] = C8_BLOCKLIST) ->
 
 def check_main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Validate Cradle content registries")
-    parser.add_argument(
-        "root",
-        nargs="?",
-        type=Path,
-        default=Path(__file__).resolve().parents[1] / "content",
-    )
+    parser.add_argument("root", nargs="?", type=Path, default=None)
     args = parser.parse_args(argv)
+    root = args.root if args.root is not None else resolve_paths().content
     try:
-        regs = load_all(args.root)
+        regs = load_all(root)
         lint_strings(regs)
     except ContentError as exc:
         print(str(exc), file=sys.stderr)

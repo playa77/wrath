@@ -1,4 +1,4 @@
-# Version: 0.2.0 | 2026-11-02
+# Version: 0.2.0 | 2026-12-31
 """Record command-only acceptance journeys. No direct state assignment."""
 
 import json
@@ -406,7 +406,7 @@ def record(kind, students=False, seed=7):
 
 
 def main():
-    root = Path(__file__).resolve().parents[1] / "tests/golden"
+    root = Path(__file__).resolve().parents[1] / "golden"
     for kind in ["tribunal", "site_reset", "good", "evil"]:
         print("Building", kind, flush=True)
         j = record(kind)

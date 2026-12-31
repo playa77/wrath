@@ -10,3 +10,5 @@ userdata/
 .coverage
 htmlcov/
 coverage.json
+.worktrees/
+.superagent/

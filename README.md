@@ -1,4 +1,4 @@
-<!-- Version: 0.2.0 | 2026-11-02 -->
+<!-- Version: 0.2.0 | 2026-12-31 -->
 # The Cradle Plateau: The Wrath of Doctor Voss
 
 A deterministic, keyboard-driven expedition CRPG for Python 3.12 and tcod.
@@ -39,8 +39,8 @@ enables invariant checks and exception logging.
 ```sh
 cradle-content-check
 python -m pytest --cov=cradle.engine --cov-report=term-missing --cov-fail-under=90
-python -m cradle.simcli tests/golden/golden_good.txt --seed 7 --hash
-python -m cradle.simcli tests/golden/golden_evil.txt --seed 7 --hash
+python -m cradle.simcli golden/golden_good.txt --seed 7 --hash
+python -m cradle.simcli golden/golden_evil.txt --seed 7 --hash
 cradle --smoke
 ```
 

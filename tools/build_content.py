@@ -1,4 +1,4 @@
-# Version: 0.2.0 | 2026-11-02
+# Version: 0.2.0 | 2026-12-31
 """Reproducibly transcribe normative tables; run from any working directory."""
 
 import json
@@ -7,7 +7,7 @@ import math
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "src/cradle/content"
+OUT = ROOT / "godot/content"
 TECH = (ROOT / "docs/technical_specification.md").read_text(encoding="utf-8")
 DESIGN = (ROOT / "docs/design_document.md").read_text(encoding="utf-8")
 
