@@ -3,13 +3,13 @@
 ## starter roster (FR-CHR-001/002; BR-3). Handler convention (all director
 ## tasks): each verb method takes (engine, args Dictionary) and returns an
 ## Array of events or a single error record (Dictionary carrying __err__).
-## body.fresh is inlined here as a fresh six-area body over
-## rules.body_areas (Task 17 replaces it with the body director's fresh).
+## Fresh member bodies come from the body library's Body.fresh (Task 17).
 class_name CreationDirector
 extends RefCounted
 
 const DIRECTOR_NAME := "creation"
 
+const Body := preload("res://sim/body.gd")
 const Errors := preload("res://sim/errors.gd")
 const Events := preload("res://sim/events.gd")
 const Support := preload("res://sim/support.gd")
@@ -164,10 +164,8 @@ func roll_member(e, strain, prof, mid: int) -> Variant:
 		0, int(p["feat_rate"]) + maxi(0, int(attrs["int"]) - 10) - 1
 	)
 	var credit: Variant = (start["credit_by_standing"] as Dictionary)[standing]
-	# body.fresh (Task 17 owns the body director): fresh areas in rules order.
-	var body: Dictionary = {}
-	for area_v in e.rules["body_areas"]:
-		body[area_v] = {"sev": "ok", "dmg_taken": 0}
+	# body.fresh: fresh areas in rules order.
+	var body: Dictionary = Body.fresh(e)
 	var attr_sum := 0
 	for k in attrs:
 		attr_sum += int(attrs[k])
