@@ -18,6 +18,8 @@
 - **No autoloads in this plan**: services are plain classes constructed by the harness (`CradleEngine`, `ContentLoad`, `SaveIO`, `Paths`). Autoload shells are Plan 2 (scene-tree) work.
 - **Names preserved verbatim**: verbs, event kinds, director names, function names (snake_case), state-dict keys, and content JSON keys are copied exactly from the Python source. Renaming anything breaks parity.
 - **Porting conventions (spec §4.6)**: `PyCompat.py_div` / `PyCompat.py_floor_div` for Python `/` (true) and `//` (floor) semantics; `PyCompat.banker_round` for Python `round()`; `PyCompat.cmp_tuples` for tuple-key sorting; raw int `/` in `godot/sim/` is a defect (audit test, Task 10).
+- **Script resolution (as-built ruling from Task 1)**: Godot headless `-s` runs on fresh trees (no `.godot/` editor cache — CI and fresh clones) cannot resolve `class_name` globals. Therefore: test files extend the base by path — `extends "res://tests/harness/base_test.gd"` — and **every cross-file class reference uses `const <Name> := preload("res://<path>.gd")`** (including references between sim scripts, e.g. `rng.gd` holds `const Mt19937 := preload("res://sim/mt19937.gd")`). `class_name` declarations may exist but are never load-bearing for resolution. The bare runner invocation contract is fixed; no `--import` step anywhere.
+- **Version headers**: new files carry `# Version: 0.2.0 | <change date>` per the repo's roadmap convention (GDScript uses `#`, `project.godot` uses `;`).
 - **Content files are moved, never modified** (Task 2 relocation only). `golden/hashes.json` is a **fixed anchor — never regenerate or edit it**.
 - **Test policy** (Doc 2 §12a): no GameState-injection fixtures; all domain setup flows through dispatched commands. Fresh isolated home + seed 7 per test.
 - **Event payloads** contain only ASCII strings, ints, bools, lists, dicts — no floats, no non-ASCII (audit test, Task 27).
@@ -201,14 +203,14 @@ Note: `t` (the runner) doubles as the assert object; test methods take no argume
 - [ ] **Step 5: Write the sanity test `godot/tests/test_sanity.gd`**
 
 ```gdscript
-extends BaseTest
+extends "res://tests/harness/base_test.gd"
 
 func test_runner_works() -> void:
 	t.eq(1 + 1, 2, "arithmetic")
 	t.is_true(true, "truth")
 ```
 
-(The runner sets `t` before calling each `test_*` method; every later test file follows this exact pattern.)
+(As built — the runner sets `t` before calling each `test_*` method; every later test file follows this exact pattern. Task 1's engine probes proved the brief's original `extends BaseTest` form cannot resolve in fresh headless `-s` runs; the Global Constraints "Script resolution" rule is binding for all later snippets.)
 
 - [ ] **Step 6: Run it locally**
 
@@ -337,7 +339,9 @@ Run: `. .venv/bin/activate && python tools/gen_content_order.py` then commit the
 - [ ] **Step 2: Write the failing test `godot/tests/test_contentload.gd`**
 
 ```gdscript
-extends BaseTest
+extends "res://tests/harness/base_test.gd"
+
+const ContentLoad := preload("res://platform/contentload.gd")
 
 const FIXTURE := "res://tests/fixtures/content_order.json"
 
@@ -416,7 +420,9 @@ git commit -m "Port content loader with oracle-locked load order"
 - [ ] **Step 1: Write the failing test** with these exact cases (write the full file):
 
 ```gdscript
-extends BaseTest
+extends "res://tests/harness/base_test.gd"
+
+const PyCompat := preload("res://sim/py_compat.gd")
 
 func test_floor_div() -> void:
 	t.eq(PyCompat.py_floor_div(7, 2), 3, "positive")
@@ -528,7 +534,9 @@ Run with the repo venv (Python 3.12 — the oracle version). Commit the fixture.
 - [ ] **Step 2: Write the failing test `godot/tests/test_mt19937.gd`**
 
 ```gdscript
-extends BaseTest
+extends "res://tests/harness/base_test.gd"
+
+const Mt19937 := preload("res://sim/mt19937.gd")
 
 const FIXTURE := "res://tests/fixtures/rng_vectors.json"
 
@@ -721,6 +729,8 @@ extends RefCounted
 #   replay_hash() -> String                        — sha256 of "".join(str(result) for each log row)
 ```
 
+Cross-class references inside `rng.gd` follow the Global Constraints script-resolution rule: `const Mt19937 := preload("res://sim/mt19937.gd")` and `const PyJson := preload("res://sim/py_json.gd")`; type annotations use the const, never a bare class_name.
+
 Dist-string formats must be byte-exact (`"3d6"`, `"chance(50)"`, `"pick(17)"`) — they appear in saves and parity dumps.
 
 **Verify:** `-- --filter rng` green, including a replay of Python-generated draw sequences (new fixture rows appended by extending `tools/gen_rng_fixtures.py` with a `SeededRng`-level case: seed 7, caller-tagged d100/dice/chance/pick sequence with expected log rows and replay hash — regenerate **only the new case** by writing a separate generator `tools/gen_rng_seeded_fixture.py` so `rng_vectors.json` stays untouched).
@@ -803,7 +813,7 @@ Dist-string formats must be byte-exact (`"3d6"`, `"chance(50)"`, `"pick(17)"`) �
   - `class_name CradleEngine extends RefCounted` (`godot/sim/engine.gd`) — port of `src/cradle/engine/core.py`'s `Engine` class shell + `dispatch` + the core-verb handlers (`session_new`, `session_continue`, `session_save`, `quit_to_menu`, `leave_post`, `backup_member`, `restore_member`, `new_game_erase`, `configure`, `menu_choose`, `menu_return` — read core.py fully; handlers that call not-yet-ported directors resolve dynamically and fail with `Errors.domain(verb, "runtime_module_not_ported")` until their tasks land). Two constructors: low-level `func _init(state: Dictionary, rng: Rng, data: Dictionary, sinks: Dictionary)` (mirrors the Python `Engine(...)` signature; sinks = `{save_sink, read_sink, backup_sink, restore_sink, erase_sink}` Callables) and the factory every harness/CLI uses: `static func build_engine(seed: int, home: String) -> CradleEngine` (mirrors `main.build_engine`: Paths → ContentLoad.load_all + lint → Rng(seed) → State.new_game placeholder, phase boot → sinks via SaveIO with Persistence validators).
     - `dispatch(cmd: Dictionary) -> Array` semantics (from core.py): snapshot `var pre := s.duplicate(true)`; `var cp := rng.checkpoint()`; validate envelope; on invalid → rollback (`rng.rollback(cp)`) and return `[Events.error(rec)]`; set `rng.tick = s.tick + 1`, `rng.caller = verb`; map actor column → member id; resolve handler `"module.function"`: module `core` → method on self, else director instance from `_directors[module]` (scanned from `res://sim/directors/*.gd` at construction — each director script has `const DIRECTOR_NAME := "<module>"`; missing → not-ported error record); call it; if the return contains an error record → **restore** (reassign `s = pre` — directors must access state via `e.s` only) and `rng.rollback(cp)`, return `[Events.error(...)]`; else stamp events with tick, update `menu_id`/phase, append to `event_log` (bounded 512, drop oldest), return events.
     - `var data: Dictionary` (content), `var s: Dictionary` (state), `var rng: Rng`, `var seed: int`, `func lookup(...)` — port core.py's lookup exactly (Journey depends on it).
-- **Purity audit test** (this task): scan every `godot/sim/**/*.gd` source via `FileAccess`, assert none contains `extends Node`, `extends Control`, `get_tree(`, `get_node(`, `Engine.`, `Input.`, `Time.`, `SceneTree`, or `preload("res://scenes` (allow `OS.` only in `godot/platform/`). Also assert no raw int division outside `py_div`/`py_floor_div` calls: regex `[^_a-zA-Z"][a-zA-Z_0-9)\]]\s*\/\s*[a-zA-Z_0-9(]` in sim files, whitelisting comments — port this as a best-effort scan; manual review remains the real gate.
+- **Purity audit test** (this task): scan every `godot/sim/**/*.gd` source via `FileAccess`, assert none contains `extends Node`, `extends Control`, `get_tree(`, `get_node(`, `Engine.`, `Input.`, `Time.`, `SceneTree`, or `preload("res://scenes` (allow `OS.` only in `godot/platform/`). Also assert no raw int division outside `py_div`/`py_floor_div` calls: regex `[^_a-zA-Z"][a-zA-Z_0-9)\]]\s*\/\s*[a-zA-Z_0-9(]` in sim files, whitelisting comments — port this as a best-effort scan; manual review remains the real gate. (Cross-class references inside `engine.gd`/`state.gd` use `const <Name> := preload(...)` per the Global Constraints script-resolution rule.)
 
 **Verify:** `-- --filter contracts` green (envelope errors, phase gating, actor bounds, rollback atomicity on a not-yet-ported verb, purity scan).
 
@@ -888,7 +898,9 @@ Dist-string formats must be byte-exact (`"3d6"`, `"chance(50)"`, `"pick(17)"`) �
 - [ ] **Step 2: Write the failing tests** — port the recruit/starter-six sections of `tests/traces/test_post_domain.py` (grep its `def test_` names; port those covering creation: recruit strain/profession/accept/reject branches, starter six composition incl. the Crag-Folk scout, attribute caps, starting kit per D08). Worked pattern for every director test file:
 
 ```gdscript
-extends BaseTest
+extends "res://tests/harness/base_test.gd"
+
+const Journey := preload("res://tests/harness/journey.gd")
 
 func test_recruit_accept_adds_member() -> void:
 	var home := "user://test-creation-%d" % (Time.get_ticks_msec() if false else randi() % 100000)
