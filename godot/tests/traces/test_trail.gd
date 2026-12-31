@@ -24,11 +24,12 @@
 ## - site approach "O" (original site) option: requires feature.id in
 ##   world.sites, only populated after entering a site (T23).
 ## - accept_surrender success and morale_check dead-ratio branch: require
-##   dead foes (combat T21).
-## - trail.perform (feats T22), trail.step dead-party judge (tribunal T26)
-##   and all encounters combat delegations (T21) propagate the
-##   runtime_module_not_ported error record through dispatch rollback; the
-##   cross-director arg contracts and RNG draw order are locked here.
+##   dead foes, covered by the combat director tests/parity (T21).
+## - trail.perform (feats T22) and trail.step dead-party judge (tribunal T26)
+##   propagate the runtime_module_not_ported error record through dispatch
+##   rollback; the cross-director arg contracts are locked here. Encounter
+##   combat delegations are live since Task 21: these tests assert the seed-7
+##   combat start / free-attack outcomes and RNG draw order.
 extends "res://tests/harness/base_test.gd"
 
 const Journey := preload("res://tests/harness/journey.gd")
@@ -955,19 +956,67 @@ func test_encounter_trigger_shape_and_refusals() -> void:
 	)
 	t.eq(PyJson.dumps(e.rng.log), log_before, "surrenders draw no rng")
 
-	# All combat-delegating encounter verbs propagate T21's not-ported record
-	# and dispatch rolls state and RNG back.
+	# Encounter combat delegations are live since Task 21. Fresh seed-7
+	# encounters verify each verb's dispatch outcome and RNG draw order
+	# against the Python oracle: fight starts combat with no draws; parley
+	# (chance(0)) and beg_mercy (chance(60)) fail into start; flee fails
+	# chance(50) and resolves free attacks before start.
 	for verb in ["enc.fight", "enc.parley", "enc.beg_mercy", "enc.flee"]:
-		_expect_error(
-			j, verb, {}, "runtime_module_not_ported",
-			verb + " combat delegation T21 lock",
+		var pair_live := _fresh("enc_live_" + str(verb))
+		var jl = pair_live[0]
+		var home_live: String = pair_live[1]
+		_muster(jl, "live " + str(verb))
+		_trigger_encounter(jl, "live " + str(verb))
+		var el = jl.e
+		var log_start: int = el.rng.log.size()
+		var res_live := _do(jl, verb, {}, "live " + str(verb))
+		t.eq(el.s["phase"], "combat", verb + " enters combat")
+		t.eq(el.s["menu_id"], "tactic", verb + " tactic menu tracked")
+		t.eq(el.s["combat"]["round"], 1, verb + " round 1")
+		t.eq(el.s["combat"]["assign"], {}, verb + " assign empty")
+		var expected_draws: Array = []
+		if verb == "enc.parley":
+			expected_draws = [["chance(0)", 0]]
+		elif verb == "enc.beg_mercy":
+			expected_draws = [["chance(60)", 0]]
+		elif verb == "enc.flee":
+			expected_draws = [
+				["chance(50)", 0], ["pick(6)", 5], ["d100", 58],
+				["pick(6)", 2], ["d100", 92], ["pick(6)", 3], ["d100", 86],
+				["pick(6)", 2], ["d100", 3], ["1d8", 8], ["d100", 46],
+				["pick(5)", 1], ["d100", 79], ["pick(5)", 0], ["d100", 64],
+			]
+			t.eq(res_live.size(), 2, "flee free attack event count")
+			t.eq(
+				_ev_data(res_live, 0),
+				{"foe": 4, "target": 3, "damage": 7},
+				"flee free attack hit payload",
+			)
+			t.eq(
+				_ev_data(res_live, 1),
+				{"menu_id": "tactic", "ctx": {"member": 1}, "slots": []},
+				"flee failure start menu",
+			)
+			t.eq(el.s["roster"][2]["vital"], "dead", "flee kills member 3")
+			t.eq(el.s["roster"][2]["hp_cur"], 0, "member 3 hp 0")
+		else:
+			t.eq(res_live.size(), 1, verb + " single menu event")
+			t.eq(
+				_ev_data(res_live, 0),
+				{"menu_id": "tactic", "ctx": {"member": 1}, "slots": []},
+				verb + " start menu payload",
+			)
+		t.eq(
+			_rng_draws_since(el, log_start), expected_draws,
+			verb + " draw order oracle",
 		)
+		Paths.remove_tree(home_live)
 	Paths.remove_tree(home)
 
 
 func test_encounter_direct_draw_order_morale_and_helpers() -> void:
 	# Direct handler calls (no dispatch rollback) prove parley/beg_mercy/flee
-	# draw their chance BEFORE delegating to combat (Python RNG order).
+	# draw their chance BEFORE delegating to live combat (Python RNG order).
 	var chance_cases := [
 		["parley", "chance(0)", 0],
 		["beg_mercy", "chance(60)", 0],
@@ -980,24 +1029,66 @@ func test_encounter_direct_draw_order_morale_and_helpers() -> void:
 		_muster(j)
 		_trigger_encounter(j, "direct " + str(case[0]))
 		var e = j.e
+		var verb_name: String = case[0]
 		var log_size: int = e.rng.log.size()
-		var res: Variant = e.call_director("encounters", case[0], {})
-		t.is_true(_is_err(res), str(case[0]) + " error record")
+		var res: Variant = e.call_director("encounters", verb_name, {})
+		t.is_true(typeof(res) == TYPE_ARRAY, verb_name + " returns events")
+		t.eq(e.s["phase"], "combat", verb_name + " enters combat")
 		t.eq(
-			_err_reason(res), "runtime_module_not_ported",
-			str(case[0]) + " combat T21 reason",
+			e.s["menu_id"], "encounter",
+			verb_name + " direct call leaves menu_id",
 		)
-		t.eq(
-			e.rng.log.size(), log_size + 1,
-			str(case[0]) + " draws once before delegation",
+		t.is_true(
+			e.rng.log.size() > log_size,
+			verb_name + " draws before delegation",
 		)
 		if e.rng.log.size() > log_size:
-			var row: Dictionary = e.rng.log[e.rng.log.size() - 1]
-			t.eq(row["dist"], case[1], str(case[0]) + " draw dist")
-			t.eq(row["result"], case[2], str(case[0]) + " draw result")
+			var row: Dictionary = e.rng.log[log_size]
+			t.eq(row["dist"], case[1], verb_name + " first draw dist")
+			t.eq(row["result"], case[2], verb_name + " first draw result")
+		if verb_name == "flee":
+			var flee_events: Array = res if typeof(res) == TYPE_ARRAY else []
+			t.eq(flee_events.size(), 2, "flee free attack event count")
+			t.eq(
+				_ev_data(flee_events, 0),
+				{"foe": 4, "target": 3, "damage": 7},
+				"flee free attack hit payload",
+			)
+			t.eq(
+				_ev_data(flee_events, 1),
+				{"menu_id": "tactic", "ctx": {"member": 1}, "slots": []},
+				"flee failure start menu",
+			)
+			t.eq(
+				_rng_draws_since(e, log_size),
+				[
+					["chance(50)", 0], ["pick(6)", 5], ["d100", 58],
+					["pick(6)", 2], ["d100", 92], ["pick(6)", 3],
+					["d100", 86], ["pick(6)", 2], ["d100", 3],
+					["1d8", 8], ["d100", 46], ["pick(5)", 1],
+					["d100", 79], ["pick(5)", 0], ["d100", 64],
+				],
+				"flee chance + free attacks draw oracle",
+			)
+			t.eq(
+				e.s["roster"][2]["vital"], "dead",
+				"flee free attack kills member 3",
+			)
+		else:
+			var menu_events: Array = res if typeof(res) == TYPE_ARRAY else []
+			t.eq(menu_events.size(), 1, verb_name + " single menu event")
+			t.eq(
+				_ev_data(menu_events, 0),
+				{"menu_id": "tactic", "ctx": {"member": 1}, "slots": []},
+				verb_name + " start menu payload",
+			)
+			t.eq(
+				e.rng.log.size(), log_size + 1,
+				verb_name + " draws once before delegation",
+			)
 		Paths.remove_tree(home)
 
-	# fight delegates without drawing.
+	# fight starts combat directly without drawing.
 	var pair2 := _fresh("enc_direct_fight")
 	var j2 = pair2[0]
 	var home2: String = pair2[1]
@@ -1007,13 +1098,27 @@ func test_encounter_direct_draw_order_morale_and_helpers() -> void:
 	var log_before := PyJson.dumps(e2.rng.log)
 	var before_state := _snapshot(e2.s)
 	var fight_res: Variant = e2.call_director("encounters", "fight", {})
-	t.is_true(_is_err(fight_res), "direct fight error record")
+	t.is_true(typeof(fight_res) == TYPE_ARRAY, "direct fight returns events")
+	var fight_events: Array = fight_res if typeof(fight_res) == TYPE_ARRAY else []
+	t.eq(fight_events.size(), 1, "direct fight single menu event")
 	t.eq(
-		_err_reason(fight_res), "runtime_module_not_ported",
-		"fight combat T21 reason",
+		_ev_data(fight_events, 0),
+		{"menu_id": "tactic", "ctx": {"member": 1}, "slots": []},
+		"direct fight start menu payload",
 	)
 	t.eq(PyJson.dumps(e2.rng.log), log_before, "fight draws no rng")
-	t.eq(_snapshot(e2.s), before_state, "fight mutates nothing")
+	t.eq(e2.s["phase"], "combat", "direct fight sets phase combat")
+	t.eq(
+		e2.s["menu_id"], "encounter",
+		"direct fight leaves menu_id untouched",
+	)
+	t.eq(e2.s["combat"]["round"], 1, "direct fight round 1")
+	t.eq(
+		e2.s["combat"]["sleep_start"], false, "direct fight no sleep_start",
+	)
+	t.is_true(
+		_snapshot(e2.s) != before_state, "direct fight mutates phase",
+	)
 	Paths.remove_tree(home2)
 
 	# morale_check with no dead foes returns [] without drawing.
