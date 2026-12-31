@@ -612,11 +612,24 @@ static func _seed_words(seed: int) -> Array:
 		words.append(0)
 	return words
 
+func _init_genrand(s: int) -> void:
+	## CPython init_genrand: fills the whole state via the Knuth
+	## multiplicative recurrence (uint32 wraparound). init_by_array always
+	## calls this with 19650218 first — the mixing loops do NOT start from
+	## a zeroed array. (As-built correction: the original plan transcription
+	## omitted this pre-fill, setting only mt[0]; the CPython-truth vectors
+	## caught it — Task 6's committed implementation is authoritative.)
+	var prev: int = s
+	mt[0] = prev
+	for kk in range(1, N):
+		prev = (1812433253 * (prev ^ (prev >> 30)) + kk) & 0xffffffff
+		mt[kk] = prev
+
 func _init_by_array(key: Array) -> void:
 	var i := 1
 	var j := 0
 	var k := maxi(N, key.size())
-	mt[0] = 19650218
+	_init_genrand(19650218)
 	while k > 0:
 		mt[i] = ((mt[i] ^ ((mt[i - 1] ^ (mt[i - 1] >> 30)) * 1664525)) + key[j] + j) & 0xffffffff
 		i += 1
