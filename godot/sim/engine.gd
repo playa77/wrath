@@ -233,16 +233,19 @@ func _scan_directors() -> Dictionary:
 func text(ident: String) -> String:
 	for name in ["strings", "dialogue", "runtime"]:
 		for r in data[name]:
-			if r["id"] == ident:
+			if _safe_eq(r["id"], ident):
 				return r.get("text", ident)
 	return ident
 
 
 ## Python lookup(): the row with id == ident in table `name`, or the
 ## DomainError record Python raises via require. Callers branch on __err__.
+## The id comparison is type-gated (_safe_eq): argument-derived idents can
+## be any Variant, and a cross-type == is a GDScript runtime error where
+## Python's == is simply False.
 func lookup(name: String, ident: Variant) -> Variant:
 	for r in data.get(name, []):
-		if r.get("id", null) == ident:
+		if _safe_eq(r.get("id", null), ident):
 			return r
 	return Errors.domain("", "Unknown %s identity: %s" % [name, _py_str(ident)])
 
@@ -250,6 +253,40 @@ func lookup(name: String, ident: Variant) -> Variant:
 ## Is v an error record (the errors.gd convention)?
 static func is_error(v: Variant) -> bool:
 	return typeof(v) == TYPE_DICTIONARY and (v as Dictionary).has("__err__")
+
+
+## Type-safe equality: GDScript's Variant == raises a runtime script error
+## across incompatible types where Python's == evaluates to False. Same-type
+## pairs and the numeric int/float pair compare exactly like Python; every
+## other cross-type pair is False (Python's 1 == True quirk is not
+## reproduced — bools never appear as content ids).
+static func _safe_eq(a: Variant, b: Variant) -> bool:
+	if typeof(a) == typeof(b):
+		return a == b
+	if typeof(a) in [TYPE_INT, TYPE_FLOAT] and typeof(b) in [TYPE_INT, TYPE_FLOAT]:
+		return a == b
+	return false
+
+
+## Python truthiness for argument values: None, false, 0, "" and empty
+## containers are falsy. GDScript's bool() constructor errors on null and
+## treats containers as always truthy, so the rules are spelled out.
+static func _truthy(v: Variant) -> bool:
+	match typeof(v):
+		TYPE_NIL:
+			return false
+		TYPE_BOOL:
+			return v
+		TYPE_INT, TYPE_FLOAT:
+			return v != 0
+		TYPE_STRING:
+			return str(v) != ""
+		TYPE_ARRAY:
+			return not (v as Array).is_empty()
+		TYPE_DICTIONARY:
+			return not (v as Dictionary).is_empty()
+		_:
+			return true
 
 
 ## CPython str() for record messages (duplicated from commands.gd — three
@@ -570,9 +607,12 @@ func restore_member(args: Dictionary) -> Variant:
 
 
 func new_game_erase(args: Dictionary) -> Variant:
-	# Python: `confirm is not True` — identity with the bool true; an int 1
-	# or the string "true" is NOT confirmation in either language.
-	if args.get("confirm", false) != true:
+	# Python: `confirm is not True` — only the bool true confirms; ints,
+	# strings, zero and null all fall back to the boot menu (core.py:233).
+	# The check is type-gated because GDScript's Variant != across types is
+	# a runtime error, not False.
+	var confirm: Variant = args.get("confirm", false)
+	if typeof(confirm) != TYPE_BOOL or not confirm:
 		return [Events.menu("boot", {}, [])]
 	var err: Dictionary = Support.require(erase_sink.is_valid(), "runtime_erase_sink_unavailable")
 	if not err.is_empty():
@@ -604,7 +644,7 @@ func configure(args: Dictionary) -> Variant:
 
 func menu_choose(args: Dictionary) -> Variant:
 	var option_key: Variant = args.get("option_key", null)
-	if bool(args.get("site_exit_prompt", false)):
+	if _truthy(args.get("site_exit_prompt", false)):
 		var prompt_err: Dictionary = Support.require(
 			s["phase"] == "site", "runtime_leave_site_prompt_requires_a_site"
 		)
@@ -636,12 +676,12 @@ func menu_choose(args: Dictionary) -> Variant:
 				]
 			)
 		]
-	if bool(args.get("resthouse", false)):
+	if _truthy(args.get("resthouse", false)):
 		# Python clears script_ctx, then delegates to infirmary.stay.
 		s["script_ctx"] = null
 		return call_director("infirmary", "stay", {"resthouse": true})
 	var menu_id: Variant = args.get("menu_id", null)
-	if bool(menu_id):
+	if _truthy(menu_id):
 		var looked: Variant = lookup("menus", menu_id)
 		if is_error(looked):
 			return looked
@@ -658,9 +698,11 @@ func menu_choose(args: Dictionary) -> Variant:
 			return session_save({"slot": slot})
 		return session_continue({"slot": slot})
 	var configure_arg: Variant = args.get("configure", null)
-	if configure_arg == "sound":
+	# Type-gated: a non-string configure equals neither keyword in Python,
+	# and a cross-type == is a GDScript runtime error.
+	if typeof(configure_arg) == TYPE_STRING and configure_arg == "sound":
 		return configure({"sound": not bool(s["config_echo"]["sound"])})
-	if configure_arg == "time_lag":
+	if typeof(configure_arg) == TYPE_STRING and configure_arg == "time_lag":
 		return configure({"time_lag": (int(s["config_echo"]["time_lag"]) + 1) % 10})
 	var ctx: Variant = s["script_ctx"]
 	if ctx != null and (ctx as Dictionary).get("kind", null) == "script":
@@ -701,7 +743,10 @@ func menu_choose(args: Dictionary) -> Variant:
 		# duplicate(false) mirrors Python's call-boundary copy of the
 		# kwargs: the callee cannot reach the content-owned args Dictionary.
 		return call(handler, (nested["args"] as Dictionary).duplicate(false))
-	return call_director(module, handler, nested["args"])
+	# Same copy on the director side (Python: fn(self, **nested["args"]) —
+	# **-unpacking always builds a fresh dict, so a director mutating its
+	# args can never reach e.data's menu rows).
+	return call_director(module, handler, (nested["args"] as Dictionary).duplicate(false))
 
 
 func menu_return(args: Dictionary) -> Variant:

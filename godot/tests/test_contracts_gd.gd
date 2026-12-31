@@ -487,3 +487,53 @@ func _check_division(f: String, text: String) -> void:
 			continue
 		if re.search(lines[i]) != null:
 			t.fail(f + ":" + str(i + 1) + " raw int division outside py_div/py_floor_div: " + stripped)
+
+# --- malformed-argument type safety (review round 1) ------------------------
+
+
+func test_new_game_erase_non_bool_confirm() -> void:
+	# Python `confirm is not True`: only the bool true confirms — ints,
+	# strings, zero and null all fall back to the boot menu (core.py:233).
+	# GDScript's Variant != across types is a runtime error, so the check
+	# must be type-gated to reach the same verdict without a crash.
+	var e: CradleEngine = CradleEngine.build_engine(7, "")
+	for confirm in [1, "true", 0, null]:
+		var evs: Array = e.dispatch(
+			{"verb": "util.new_game_erase", "actor": null, "args": {"confirm": confirm}}
+		)
+		t.eq(evs.size(), 1, "confirm=" + str(confirm) + ": one event")
+		t.eq(evs[0]["kind"], "MENU", "confirm=" + str(confirm) + ": the boot menu, no crash")
+		t.eq(evs[0]["data"]["menu_id"], "boot", "confirm=" + str(confirm) + ": boot menu served")
+	t.eq(e.rng.log.size(), 0, "no draws consumed")
+
+
+func test_menu_choose_non_string_configure() -> void:
+	# Python: a non-string configure equals neither "sound" nor "time_lag",
+	# so the dispatch falls through to the menu-descriptor path and
+	# rejects the missing option key (Unknown option. via runtime.json).
+	_assert_rejected(
+		_engine(),
+		{"verb": "menu.choose", "actor": null, "args": {"configure": 1}},
+		"Unknown option.",
+		"non-string configure falls through to the option gate"
+	)
+
+
+func test_menu_choose_non_string_menu_id() -> void:
+	# Python: lookup("menus", 5) finds no row (ids are strings) and raises
+	# through require -> ERROR event "Unknown menus identity: 5"; the port
+	# must produce the same record instead of comparing a String row id
+	# against an int (a GDScript runtime error). Python str(True) is
+	# "True", not GDScript's "true".
+	_assert_rejected(
+		_engine(),
+		{"verb": "menu.choose", "actor": null, "args": {"menu_id": 5}},
+		"Unknown menus identity: 5",
+		"int menu_id is an unknown-menu rejection"
+	)
+	_assert_rejected(
+		_engine(),
+		{"verb": "menu.choose", "actor": null, "args": {"menu_id": true}},
+		"Unknown menus identity: True",
+		"bool menu_id is an unknown-menu rejection (str(True) is True)"
+	)
