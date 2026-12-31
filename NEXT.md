@@ -20,9 +20,9 @@ oracle* during development and is removed only in a later phase (Plan 3).
 ## 0. TL;DR — resume in 60 seconds
 
 - You are on branch **`godot-parity`** (continues after PR #4 merged into `main` at `fc584f2`; the work lives in this branch/worktree). HEAD at handoff: see `git log -1`.
-- **Done & merged: Tasks 1–11 of 28** (foundations, determinism kernel, content loader/audit, test runner, CI job, transactional engine core, persistence + save I/O). Godot suite: `10 files, 81 passed, 0 failures`. Python oracle untouched & green (693 tests; last re-verified at Task 11, `693 passed` + `cradle-content-check` OK).
-- **Next action: Task 12 — "Journey harness, sim_cli, parity driver, CI parity job"** (full text: plan §"Task 12"): `godot/tests/harness/journey.gd`, `godot/tools/sim_cli.gd`, `tools/parity.py`, CI parity steps, `golden/parity/.gitkeep`. See §6-T12.
-- Then T13…T26 → T27 (golden gate) → T28 (closeout), following the plan's wave table (§1 below).
+- **Done & merged: Tasks 1–12 of 28** (foundations, determinism kernel, content loader/audit, test runner, CI job, transactional engine core, persistence + save I/O, journey harness, sim_cli, cross-engine parity driver, CI parity job). Godot suite: `11 files, 89 passed, 0 failures`. Python oracle: `708 passed` (694 baseline + 14 new parity-tool tests in `tests/test_parity_tool.py`) + `cradle-content-check` OK.
+- **Next action: Task 13 — "creation director (+ first parity script)"** (full text: plan §"Task 13"): `godot/sim/directors/creation.gd`, `godot/tests/traces/test_creation.gd`, `golden/parity/13_muster.txt`, plus the ruled `godot/sim/directors/outfitter.gd` minimal `open_stock` port. See §6-T13.
+- Then T14…T26 → T27 (golden gate) → T28 (closeout), following the plan's wave table (§1 below).
 - All work is on `godot-parity`; `main` carries merged PR #4 (Tasks 1–10 + bundle content path fixes `096f3b4`, `83a6579`).
 
 ---
@@ -46,7 +46,7 @@ Plan = 28 tasks in 22 waves (table from the plan, statuses added here).
 | 5 | **T9** Engine foundations (errors, events, types, support) | ✅ | `8233aed` (merge `a2e6fb3`) | 33-case cross-engine mutation matrix identical |
 | 6 | **T10** State, command registry, engine core w/ transactional dispatch | ✅ | `b02a62d`→`a42c41e`, `3394c71` (merge `de5c5e0`) | recovered post-usage-limit; review fix round 1 (type-safe compares, args copy) |
 | 7 | **T11** Persistence + save I/O (`persistence.gd`, `paths.gd`, `saveio.gd`) | ✅ | `2583e9a`, `42b60a5`, `e27555f` (merge `a51f376`) | review fix round 1: `restore` guards missing `expedition.ranks` |
-| 8 | **T12** Journey harness, `sim_cli`, parity driver, CI parity job | pending | — | see §6 |
+| 8 | **T12** Journey harness, `sim_cli`, parity driver, CI parity job | ✅ | `8054620`, `4bf11ff` (merge `f243576`) | review fix round 1: parity/sim_cli tests + dedupe temp helpers |
 | 9 | **T13** creation director (+ first parity script) | pending | — | |
 | 10 | **T14** roster director | pending | — | |
 | 11 | **T15** training director | pending | — | |
@@ -91,14 +91,17 @@ godot/
   platform/
     contentload.gd                 load_all(content_dir) + envelope/dup validation + lint_strings + check()
     contentaudit.gd                audit(regs) -> Array[String]; 15 check families
-    paths.gd                       port of config.py: Paths/resolve_paths/load_config/save_config + CPython json.dumps(indent=2) (T11)
+    paths.gd                       port of config.py: Paths/resolve_paths/load_config/save_config + CPython json.dumps(indent=2) (T11); static remove_tree(path) (T12 fix)
     saveio.gd                      port of saveio.py: slots/backups/erase, atomic writes, regex+symlink guards (T11)
+  tools/
+    sim_cli.gd                     port of simcli.py + --dump-events/--hash/--home; execute(args) testable (T12)
   tests/
-    harness/base_test.gd           BaseTest (var t)
+    harness/base_test.gd           BaseTest (var t); shared write_text(path, text) (T12 fix)
     harness/run_tests.gd           headless runner (see §3 for invocation)
+    harness/journey.gd             T12 port of tests/harness.py
     test_sanity.gd, test_py_compat.gd, test_py_json.gd, test_mt19937.gd, test_rng.gd,
     test_contentload.gd, test_content_pack.gd, test_foundations.gd,
-    test_contracts_gd.gd (T10), test_saveio.gd (T11)
+    test_contracts_gd.gd (T10), test_saveio.gd (T11), test_journey_harness.gd (T12)
     fixtures/                      content_order.json, json_canon.json, rng_vectors.json, rng_seeded.json, python_save.json
 golden/                            MOVED from tests/golden: 5 campaign scripts + hashes.json + parity/.gitkeep
 tools/
@@ -106,8 +109,11 @@ tools/
   gen_json_fixtures.py
   gen_rng_fixtures.py
   gen_rng_seeded_fixture.py
-  gen_save_fixture.py
+  gen_save_fixture.py              already there (T11)
+  parity.py                        Python parity driver (T12)
   (build_*.py unchanged, from the Python project)
+tests/
+  test_parity_tool.py              T12, 14 tests
 docs/superagent/specs/2026-12-31-godot-4-rewrite-design.md
 docs/superagent/plans/2026-12-31-godot-rewrite-engine-parity.md   (Plan 1 — AMENDED on this branch: 3 plan amendments)
 ```
@@ -122,15 +128,15 @@ Added by Task 11 (merged `a51f376`): `godot/sim/persistence.gd`,
 `godot/tests/test_saveio.gd`, `godot/tests/fixtures/python_save.json`,
 `tools/gen_save_fixture.py`; `build_engine` now wires real SaveIO sinks.
 
-Not yet existing (T12 will add): `godot/tests/harness/journey.gd`,
-`godot/tools/sim_cli.gd`, `tools/parity.py`,
-`godot/tests/test_journey_harness.gd`, etc. — all fully specified
-in the plan.
+Not yet existing (T13 will add): `godot/sim/directors/creation.gd`,
+`godot/sim/directors/outfitter.gd` (minimal `open_stock`),
+`godot/tests/traces/test_creation.gd`, `golden/parity/13_muster.txt` —
+all fully specified in the plan.
 
 ### Measured state at handoff
 
-- Godot suite (HEAD `a51f376`, T11 merged): `10 files, 81 passed, 0 failures`, exit 0.
-- Python oracle re-verified at T11: `693 passed` + `cradle-content-check` OK.
+- Godot suite (HEAD `f243576`, T12 merged): `11 files, 89 passed, 0 failures`, exit 0.
+- Python oracle: `cradle-content-check` OK (48 registries); `pytest -q` = **708 passed** (at T12; includes 14 new parity-tool tests; 694 prior baseline).
 
 ### Incident log (things a successor must know)
 
@@ -202,21 +208,23 @@ only on the original machine; this NEXT.md is the durable, tracked handoff.
     -s res://tests/harness/run_tests.gd -- --filter <substring>
   # omit --filter for the full suite; expect "N files, M passed, K failures"
   ```
-  Current full suite = `10 files, 81 passed, 0 failures` (see §1 measured state).
+  Current full suite = `11 files, 89 passed, 0 failures` (see §1 measured state).
 - **Python 3.12** (oracle) — **never use the system python3 (it is 3.14)**.
   Create a per-worktree venv with uv:
   ```bash
   uv venv .venv --python 3.12
   uv pip install --python .venv/bin/python -e '.[dev]'
   .venv/bin/cradle-content-check
-  .venv/bin/python -m pytest -q            # 693 passed at T2 baseline
+  .venv/bin/python -m pytest -q            # 708 passed (694 baseline + 14 parity tool tests)
   .venv/bin/python -m cradle.simcli golden/golden_good.txt --seed 7 --hash
   ```
   Fixture generators (`tools/gen_*.py`) run with `.venv/bin/python`.
+  Parity driver: `.venv/bin/python tools/parity.py` resolves Godot via `$GODOT`,
+  PATH (`Godot_v4.8-stable_linux.x86_64`), or the repo-root binary.
 - **CI** (`.github/workflows/verify.yml`): existing 3-OS Python `verify` job
   (untouched) + a Linux `godot-verify` job that downloads
   `https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip`
-  and runs the headless suite. T12 will add the parity step to it.
+  and runs the headless suite; T12 extended it with Python 3.12 + the parity step.
 - 4.8 asset URL verified HTTP 200 at T1.
 
 ---
@@ -361,30 +369,61 @@ Read the plan's task text for each; these are additions from earlier reviews:
   handlers, 20 tests, `python_save.json` fixture + generator,
   `SimTypes.SCHEMA_VERSION := 1`; review fix round 1 guards missing
   `expedition.ranks`.
-- **T12 (journey/sim_cli/parity driver/CI)**: `sim_cli` event-stream hash must
-  **zero SAVE_WRITTEN payloads** before hashing (`simcli.py:41-45`); add
-  `tools/parity.py` comparing Python vs Godot event streams line-by-line over
-  `golden/parity/*.txt`; extend `.github/workflows/verify.yml` with Python
-  3.12 + Godot for the parity step; `godot/tests/harness/journey.gd` ports
-  `tests/harness.py`. Godot binary contract: no `godot` alias on the host —
-  use `Godot_v4.8-stable_linux.x86_64` on PATH (CI downloads it in repo root);
-  `parity.py` should resolve it via env `GODOT` / PATH / `./Godot_...` and CI
-  should make it resolvable. `sim_cli.gd` extra flags needed by `parity.py`:
-  `--dump-events`, `--home <dir>` (Python `simcli.py` lacks them; parity.py
-  replicates the Python dispatch loop itself). `sim_cli.gd` args arrive via
-  `OS.get_cmdline_args() + OS.get_cmdline_user_args()` (see `run_tests.gd`).
+- **T12 (journey/sim_cli/parity driver/CI) — DONE** (merged `f243576`):
+  `godot/tests/harness/journey.gd` port of `tests/harness.py`;
+  `godot/tools/sim_cli.gd` with `--dump-events`/`--hash`/`--home` and
+  testable `execute(args)`; `tools/parity.py` (resolves Godot via
+  `$GODOT`/PATH/repo-root); `tests/test_parity_tool.py` (14 tests);
+  `.github/workflows/verify.yml` `godot-verify` extended with Python 3.12 +
+  parity step; temp/helper dedupe. Review fix round 1 added tests for
+  parity/sim_cli and hoisted shared temp helpers.
 - **T13–T26 (director wave)**: each task ships a `golden/parity/NN_*.txt`
   script gated by `python tools/parity.py`; each director with
   `const DIRECTOR_NAME := "<module>"` and handler names after the table's
   `module.function`. Notes:
-  - **T13 creation**: `core.session_new` calls `creation.starter_six`; T13 makes
-    `session.new` work. Port `creation.py` (153 LOC).
+  - **T13 creation — RULINGS (from controller pre-flight):**
+    - Python `core.session_new` calls `creation.starter_six(self)` then
+      `outfitter.open_stock(self)` (core.py:146-147); `open_stock` makes an RNG
+      draw (`e.rng.pick`) and sets `s["stock"]`/`s["shop_page"]`
+      (outfitter.py:30-56). T13 must ALSO create
+      `godot/sim/directors/outfitter.gd` with ONLY the exact port of
+      `open_stock` (`DIRECTOR_NAME` "outfitter") so `session.new` completes
+      with parity; T19 expands that same file with the remaining handlers.
+      T13 ownership extends to `outfitter.gd`.
+    - `starter_six`: engine `call_director` invokes
+      `director.call(handler, self, call_args)`, so implement engine-compatible
+      `func starter_six(e, _args: Dictionary = {})` (instance method) returning
+      non-error (null/[]) on success — not a one-arg static method.
+    - `golden/parity/13_muster.txt` contents (brief's `chr.list`/`chr.add`
+      belong to T14 roster): `session.new` + creation verbs
+      (`chr.begin_recruit`, `chr.pick_strain STRANGE`,
+      `chr.pick_profession prof=...`, `chr.accept name=...`,
+      `chr.begin_recruit`, `chr.reject`) + `session.save 1` +
+      `session.continue 1`; roster add/list go in T14's `14_roster.txt`.
+    - Arg names: `chr.pick_profession` takes `prof` (not `profession`);
+      `chr.pick_strain` takes `strain`; `chr.accept` takes `name`
+      (default "Explorer").
+    - `body.fresh` is owned by T17 (`godot/sim/body.gd`): T13 inlines
+      `{area: {"sev":"ok","dmg_taken":0}}` over `e.rules["body_areas"]` in
+      `creation.gd` with exact Python key order; T17 replaces it with
+      `Body.fresh(e)`.
+    - Member dict key order in `roll_member` is a save-format contract — match
+      Python dict literal order exactly.
+    - T12 test `test_journey_harness.gd` asserts boot option 1 (`session.new`)
+      yields `runtime_module_not_ported`; T13 makes `session.new` succeed, so
+      update that assertion (e.g. keep the parser/machinery intent with a
+      still-unported module/director scan check, or adjust to the new
+      behavior) — do not leave a failing test.
+    - Port `creation.py` (153 LOC).
   - **T14 roster** (67 LOC), **T15 training** (168; scoped to unfunded branches
     — funded cases live in T16's parity script), **T16 credit** (49; OQ-9
     shares, BR-7 ceilings, $6,000→$999 exemplar), **T17 body** (93; pure
     library, `godot/sim/body.gd`, no verbs), **T18 timekeep** (26;
     `godot/sim/timekeep.gd` library) + **infirmary** (17), **T19 outfitter**
-    (278; 12/page stock, kit ≤9, BR-9 prereqs), **T20 trail** (179) +
+    (278; 12/page stock, kit ≤9, BR-9 prereqs; `godot/sim/directors/outfitter.gd`
+    will already exist from T13 minimal `open_stock` — T19 expands it with
+    `list_page`/`buy`/`sell`/`use_item`/`distribute`/`trade`/`give` handlers),
+    **T20 trail** (179) +
     **encounters** (133), **T21 combat** (389; hardest: tactics/fallbacks,
     banker_round pos_mod, body-area ballistics, statuses, morale handoff,
     spoils; **bridge `parse_dice`'s `["ERR", spec]` sentinel vs Python's
@@ -440,6 +479,19 @@ Read the plan's task text for each; these are additions from earlier reviews:
     sets `phase` directly (pre-session.new pattern); `Persistence.snapshot`
     reads `expedition["ranks"]` unguarded (safe for live state; note from T11
     re-review).
+  - T12: `test_journey_harness.gd` boot-option-1 test pins
+    `runtime_module_not_ported` (T13 must update); default `sim_cli` summary
+    mode uses `Paths.json_dumps_indent2` (ensure_ascii=False) vs Python
+    `json.dumps(indent=2)` (ensure_ascii=True) — diverges on non-ASCII state,
+    parity gate unaffected; `sim_cli` parses whole script before dispatch vs
+    Python generator (invalid-script ordering only); `Journey._init(home = null)`
+    allows empty home falling back to real `user://`; `tools/parity.py`
+    requires `$GODOT` to be an executable file path (bare command on PATH
+    rejected); RED evidence load-failure-level for some modules; header comment
+    nit in `test_journey_harness.gd`; `PyJson.sha256_hex("")` /
+    `Rng.replay_hash()` empty-log triggers Godot 4.8 `HashingContext`
+    zero-length error/backtrace (worked around in `sim_cli`; foundation files
+    untouched).
   - T4: `.get(..., [])` vacuous-pass on missing iterable fields
     (out-of-envelope); duplicate header violations in collect-all; 11/15
     families lack seeded corruptions; **VERBS const must reconcile with
@@ -466,7 +518,7 @@ Read the plan's task text for each; these are additions from earlier reviews:
 - If a parity mismatch cannot be resolved by faithful porting (i.e., Python
   depends on something genuinely un-portable), STOP and record it as a ruling
   for the operator — do not paper over it.
-- The Python suite (693 tests) is the oracle and must stay green through all
+- The Python suite (708 tests) is the oracle and must stay green through all
   Plan-1 work. Content files never modified. `golden/hashes.json` never
   edited.
 
@@ -494,12 +546,12 @@ Plan 2's author must build on:
 
 1. `git checkout godot-parity` (or fetch PR branch), confirm `git log -1`
    equals the PR's latest.
-2. Run the Godot suite: expect `10 files, 81 passed, 0 failures`.
+2. Run the Godot suite: expect `11 files, 89 passed, 0 failures`.
 3. (Optional) run the Python oracle: `.venv/bin/cradle-content-check` +
-   `.venv/bin/python -m pytest -q` → 693 passed.
-4. Dispatch an implementer for **Task 12** (§6-T12 carry-notes; brief from
-   plan §"Task 12", §5 constraints, §3 environment).
-5. Proceed T13… → T27 → T28 per §1 wave table, following §4
+   `.venv/bin/python -m pytest -q` → 708 passed.
+4. Dispatch an implementer for **Task 13** (§6-T13 carry-notes incl. rulings;
+   brief from plan §"Task 13", §5 constraints, §3 environment).
+5. Proceed T14… → T27 → T28 per §1 wave table, following §4
    methodology and §5 conventions (wave 12 = T16‖T17 and wave 13 = T18‖T19
    run in parallel per the plan).
 6. When T27+T28 close: record evidence, then write Plan 2 with
