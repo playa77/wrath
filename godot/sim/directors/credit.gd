@@ -62,6 +62,16 @@ static func _member(e, mid: Variant) -> Variant:
 	return Support.member(e, mid)
 
 
+## Pure BR-7 ceiling gates (inclusive) exposed for scalar unit coverage
+## without GameState-injected fixtures.
+static func treasury_within_cap(treasury: int, amount: int, cap: int) -> bool:
+	return treasury + amount <= cap
+
+
+static func credit_within_cap(credit: int, lot: int, cap: int) -> bool:
+	return credit + lot <= cap
+
+
 ## Port of credit.withdraw: check member credit and treasury cap before
 ## mutating; emit the new treasury.
 func withdraw(e, args: Dictionary = {}) -> Variant:
@@ -93,7 +103,9 @@ func withdraw(e, args: Dictionary = {}) -> Variant:
 	if not err.is_empty():
 		return err
 	err = Support.require(
-		int(exp["treasury"]) + amount_int <= int(e.rules["treasury_cap"]),
+		treasury_within_cap(
+			int(exp["treasury"]), amount_int, int(e.rules["treasury_cap"])
+		),
 		e.text("overflow"),
 	)
 	if not err.is_empty():
@@ -167,7 +179,7 @@ func deposit(e, args: Dictionary = {}) -> Variant:
 	var within_ceiling := true
 	for i in members.size():
 		var check_row: Dictionary = members[i]
-		if int(check_row["credit"]) + int(lots[i]) > cap:
+		if not credit_within_cap(int(check_row["credit"]), int(lots[i]), cap):
 			within_ceiling = false
 			break
 	err = Support.require(within_ceiling, "runtime_credit_ceiling_exceeded")

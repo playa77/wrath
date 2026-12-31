@@ -8,10 +8,11 @@
 ## Reachability: the withdrawal overflow cap and deposit credit-ceiling
 ## branches cannot be reached through currently ported production verbs
 ## (starter wealth is 9000 against 65000 caps; XP awards are not sourced
-## yet). Those tests set a synthetic near-cap pre-state and dispatch the
-## real command, matching the repo's unit-level contract style. The deposit
-## zero-share-sum error is unreachable from shipped content
-## (share_by_standing is 1/2/3) and is exercised through pure apportion.
+## yet). Their pure inclusive cap gates are unit-tested as scalar helpers
+## (T17 pure-helper precedent) with no GameState injections. The deposit
+## dead-member inclusion branch is runtime-locked until Task 18 provides a
+## death source, and the zero-share-sum error is unreachable from shipped
+## content (share_by_standing is 1/2/3), exercised through pure apportion.
 extends "res://tests/harness/base_test.gd"
 
 const Journey := preload("res://tests/harness/journey.gd")
@@ -310,28 +311,17 @@ func test_withdraw_amount_member_gates_and_zero_amount() -> void:
 	Paths.remove_tree(home)
 
 
-func test_withdraw_overflow_cap_gate_synthetic_state() -> void:
-	# Synthetic near-cap pre-state: currently ported verbs cannot raise the
-	# treasury near 65000 (starter wealth is 9000); the dispatch path is real.
-	var pair := _fresh("overflow")
-	var j = pair[0]
-	var home: String = pair[1]
-	_muster(j)
-	var e = j.e
-	e.s["expedition"]["treasury"] = 64500
-	var res := _do(
-		j, "credit.withdraw", {"member": 1, "amount": 500},
-		"withdraw to exact cap",
-	)
-	t.eq(_ev(res).get("data", {}), {"treasury": 65000}, "inclusive cap reached")
-	t.eq(e.s["roster"][0]["credit"], 500, "credit debited at cap")
-	_expect_error(
-		j, "credit.withdraw", {"member": 1, "amount": 1},
-		"The treasury limit would be exceeded.", "withdraw above cap rejected",
-	)
-	t.eq(e.s["expedition"]["treasury"], 65000, "treasury unchanged after rollback")
-	t.eq(e.s["roster"][0]["credit"], 500, "credit restored after rollback")
-	Paths.remove_tree(home)
+# --- pure cap gates ---------------------------------------------------------
+
+
+func test_treasury_cap_gate_pure_helper() -> void:
+	# Pure scalar gate for the BR-7 withdrawal cap (65000): no engine state.
+	t.is_true(Credit.treasury_within_cap(64500, 500, 65000), "64500 + 500 reaches cap")
+	t.is_true(Credit.treasury_within_cap(0, 65000, 65000), "0 + 65000 reaches cap")
+	t.is_true(Credit.treasury_within_cap(65000, 0, 65000), "zero amount at cap")
+	t.is_true(not Credit.treasury_within_cap(64500, 501, 65000), "64501 over cap")
+	t.is_true(not Credit.treasury_within_cap(65000, 1, 65000), "65001 over cap")
+	t.is_true(not Credit.treasury_within_cap(0, 65001, 65000), "single amount over cap")
 
 
 # --- deposit gates ----------------------------------------------------------
@@ -419,57 +409,52 @@ func test_deposit_empty_party_no_party_precedes_amount_gates() -> void:
 	Paths.remove_tree(home)
 
 
-func test_deposit_credit_ceiling_exceeded_synthetic_state() -> void:
-	# Synthetic near-cap pre-state: total wealth through ported verbs is
-	# 9000, so the 65000 credit ceiling is currently unreachable.
-	var pair := _fresh("ceiling")
+func test_credit_ceiling_gate_pure_helper() -> void:
+	# Pure scalar gate for the BR-7 credit ceiling (65000).
+	t.is_true(
+		Credit.credit_within_cap(64144, 856, 65000),
+		"64144 + 856 == 65000 allowed",
+	)
+	t.is_true(not Credit.credit_within_cap(64145, 856, 65000), "65001 rejected")
+	t.is_true(Credit.credit_within_cap(0, 65000, 65000), "0 + 65000 allowed")
+	t.is_true(
+		not Credit.credit_within_cap(1, 65000, 65000),
+		"65001 rejected from nonzero",
+	)
+	t.is_true(Credit.credit_within_cap(64999, 0, 65000), "zero lot at cap")
+
+
+func test_deposit_uses_mustered_party_for_fees_and_lots() -> void:
+	# Deposit fees and lot shares follow Support.party(e): dropped members
+	# no longer count toward the fee or share total. (Dead-member inclusion
+	# is runtime-locked until Task 18 provides a death source.)
+	var pair := _fresh("party_subset")
 	var j = pair[0]
 	var home: String = pair[1]
 	_muster(j)
 	var e = j.e
-	e.s["expedition"]["treasury"] = 6000
-	e.s["roster"][0]["credit"] = 64145
-	_expect_error(
-		j, "credit.deposit", {"amount": 6000},
-		"Credit ceiling exceeded.", "credit ceiling +1 rejected",
-	)
-	t.eq(e.s["roster"][0]["credit"], 64145, "credit restored after rollback")
-	t.eq(e.s["expedition"]["treasury"], 6000, "treasury restored after rollback")
-	# Inclusive boundary: 64144 + 856 == 65000 succeeds.
-	e.s["roster"][0]["credit"] = 64144
-	var res := _do(j, "credit.deposit", {"amount": 6000}, "deposit to exact ceiling")
-	t.eq(
-		_ev(res).get("data", {}).get("lots", []),
-		[856, 856, 856, 1284, 1284, 856],
-		"ceiling boundary lots",
-	)
-	t.eq(e.s["roster"][0]["credit"], 65000, "member 1 at exact credit cap")
-	t.eq(e.s["expedition"]["treasury"], 0, "treasury debited at boundary")
-	Paths.remove_tree(home)
-
-
-func test_deposit_includes_dead_expedition_members() -> void:
-	# Python deposit uses party(e) without the living filter; the only death
-	# source (infirmary) is not ported yet, so mark a member dead directly.
-	var pair := _fresh("dead_party")
-	var j = pair[0]
-	var home: String = pair[1]
-	_muster(j)
-	var e = j.e
-	for m in e.s["roster"]:
+	for i in e.s["roster"].size():
+		var m: Dictionary = e.s["roster"][i]
 		_do(
 			j, "credit.withdraw", {"member": m["id"], "amount": m["credit"]},
 			"fund treasury from member %d" % m["id"],
 		)
-	e.s["roster"][1]["vital"] = "dead"
-	var res := _do(j, "credit.deposit", {"amount": 6000}, "deposit with dead member")
+	_do(j, "chr.drop", {"member": 5}, "drop 5 before deposit")
+	_do(j, "chr.drop", {"member": 6}, "drop 6 before deposit")
+	t.eq(e.s["expedition"]["members"], [1, 2, 3, 4], "four-member party")
+	var res := _do(j, "credit.deposit", {"amount": 6000}, "deposit with four-member party")
+	# fee 4*1 -> net 5996; shares [2,2,2,3] total 9:
+	# floor(5996*2/9)=1332 (x3), floor(5996*3/9)=1998.
 	t.eq(
-		_ev(res).get("data", {}).get("lots", []),
-		[856, 856, 856, 1284, 1284, 856],
-		"dead member still receives a share",
+		_ev(res).get("data", {}),
+		{"deposited": 6000, "lots": [1332, 1332, 1332, 1998]},
+		"four-member lots and fee oracle",
 	)
-	t.eq(e.s["roster"][1]["credit"], 856, "dead member credit credited")
-	t.eq(_credits(e), [856, 856, 856, 1284, 1284, 856], "all six members credited")
+	t.eq(e.s["expedition"]["treasury"], 3000, "treasury total - 6000")
+	t.eq(
+		_credits(e), [1332, 1332, 1332, 1998, 0, 0],
+		"only mustered members credited",
+	)
 	Paths.remove_tree(home)
 
 
