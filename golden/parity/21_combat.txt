@@ -1,0 +1,138 @@
+session.new
+chr.add {"member": 1}
+chr.add {"member": 2}
+chr.add {"member": 3}
+chr.add {"member": 4}
+chr.add {"member": 5}
+chr.add {"member": 6}
+credit.withdraw {"member": 1,"amount": 1000}
+credit.withdraw {"member": 2,"amount": 1000}
+credit.withdraw {"member": 3,"amount": 1000}
+credit.withdraw {"member": 4,"amount": 2500}
+credit.withdraw {"member": 5,"amount": 2500}
+credit.withdraw {"member": 6,"amount": 1000}
+shop.buy {"member": 1,"item_id": "armor_8"}
+shop.buy {"member": 2,"item_id": "armor_8"}
+shop.buy {"member": 3,"item_id": "armor_8"}
+shop.buy {"member": 4,"item_id": "armor_8"}
+shop.buy {"member": 5,"item_id": "armor_8"}
+shop.buy {"member": 6,"item_id": "armor_8"}
+shop.buy {"member": 1,"item_id": "melee_9"}
+shop.buy {"member": 2,"item_id": "melee_9"}
+shop.buy {"member": 3,"item_id": "melee_9"}
+shop.buy {"member": 4,"item_id": "melee_9"}
+shop.buy {"member": 5,"item_id": "melee_9"}
+shop.buy {"member": 6,"item_id": "melee_9"}
+post.leave
+trail.move {"dir": "S"}
+trail.move {"dir": "N"}
+post.leave
+trail.move {"dir": "S"}
+trail.move {"dir": "N"}
+post.leave
+trail.move {"dir": "S"}
+trail.move {"dir": "N"}
+post.leave
+trail.move {"dir": "S"}
+trail.move {"dir": "N"}
+post.leave
+trail.move {"dir": "S"}
+trail.move {"dir": "N"}
+post.leave
+trail.move {"dir": "S"}
+trail.move {"dir": "N"}
+post.leave
+trail.move {"dir": "S"}
+enc.fight
+{"verb": "cmb.rank", "actor": 1, "args": {"rank": "front"}}
+{"verb": "cmb.rank", "actor": 2, "args": {"rank": "middle"}}
+{"verb": "cmb.rank", "actor": 3, "args": {"rank": "middle"}}
+{"verb": "cmb.rank", "actor": 4, "args": {"rank": "middle"}}
+{"verb": "cmb.rank", "actor": 5, "args": {"rank": "middle"}}
+{"verb": "cmb.rank", "actor": 6, "args": {"rank": "middle"}}
+cmb.redo
+{"verb": "cmb.lunge", "actor": 1, "args": {"target_rank": 2}}
+{"verb": "cmb.thrust", "actor": 2, "args": {"target_rank": 1}}
+{"verb": "cmb.thrust", "actor": 3, "args": {"target_rank": 1}}
+{"verb": "cmb.aim", "actor": 4, "args": {"target_rank": 1}}
+{"verb": "cmb.fire", "actor": 5, "args": {"target_rank": 1}}
+{"verb": "cmb.parry", "actor": 6, "args": {}}
+menu.return
+enc.fight
+{"verb": "cmb.lunge", "actor": 1, "args": {"target_rank": 2}}
+{"verb": "cmb.thrust", "actor": 2, "args": {"target_rank": 1}}
+{"verb": "cmb.parry", "actor": 3, "args": {}}
+{"verb": "cmb.aim", "actor": 4, "args": {"target_rank": 1}}
+{"verb": "cmb.fire", "actor": 5, "args": {"target_rank": 1}}
+{"verb": "cmb.parry", "actor": 6, "args": {}}
+menu.return
+enc.fight
+{"verb": "cmb.lunge", "actor": 1, "args": {"target_rank": 2}}
+{"verb": "cmb.thrust", "actor": 2, "args": {"target_rank": 1}}
+{"verb": "cmb.aim", "actor": 4, "args": {"target_rank": 1}}
+{"verb": "cmb.attack", "actor": 5, "args": {"target_rank": 1}}
+{"verb": "cmb.parry", "actor": 6, "args": {}}
+menu.return
+enc.fight
+{"verb": "cmb.parry", "actor": 1, "args": {}}
+{"verb": "cmb.thrust", "actor": 2, "args": {"target_rank": 1}}
+{"verb": "cmb.aim", "actor": 4, "args": {"target_rank": 1}}
+{"verb": "cmb.attack", "actor": 5, "args": {"target_rank": 1}}
+{"verb": "cmb.parry", "actor": 6, "args": {}}
+menu.return
+enc.fight
+{"verb": "cmb.parry", "actor": 1, "args": {}}
+{"verb": "cmb.thrust", "actor": 2, "args": {"target_rank": 1}}
+{"verb": "cmb.aim", "actor": 4, "args": {"target_rank": 1}}
+{"verb": "cmb.attack", "actor": 5, "args": {"target_rank": 1}}
+{"verb": "cmb.parry", "actor": 6, "args": {}}
+menu.return
+enc.fight
+{"verb": "cmb.parry", "actor": 1, "args": {}}
+{"verb": "cmb.thrust", "actor": 2, "args": {"target_rank": 1}}
+{"verb": "cmb.aim", "actor": 4, "args": {"target_rank": 1}}
+{"verb": "cmb.attack", "actor": 5, "args": {"target_rank": 1}}
+{"verb": "cmb.parry", "actor": 6, "args": {}}
+menu.return
+enc.fight
+{"verb": "cmb.parry", "actor": 1, "args": {}}
+{"verb": "cmb.thrust", "actor": 2, "args": {"target_rank": 1}}
+{"verb": "cmb.aim", "actor": 4, "args": {"target_rank": 1}}
+{"verb": "cmb.attack", "actor": 5, "args": {"target_rank": 1}}
+{"verb": "cmb.parry", "actor": 6, "args": {}}
+menu.return
+enc.fight
+{"verb": "cmb.parry", "actor": 1, "args": {}}
+{"verb": "cmb.thrust", "actor": 2, "args": {"target_rank": 1}}
+{"verb": "cmb.aim", "actor": 4, "args": {"target_rank": 1}}
+{"verb": "cmb.attack", "actor": 5, "args": {"target_rank": 1}}
+{"verb": "cmb.parry", "actor": 6, "args": {}}
+menu.return
+enc.fight
+{"verb": "cmb.parry", "actor": 1, "args": {}}
+{"verb": "cmb.thrust", "actor": 2, "args": {"target_rank": 1}}
+{"verb": "cmb.aim", "actor": 4, "args": {"target_rank": 1}}
+{"verb": "cmb.attack", "actor": 5, "args": {"target_rank": 1}}
+{"verb": "cmb.parry", "actor": 6, "args": {}}
+menu.return
+enc.fight
+{"verb": "cmb.parry", "actor": 1, "args": {}}
+{"verb": "cmb.aim", "actor": 4, "args": {"target_rank": 1}}
+{"verb": "cmb.attack", "actor": 5, "args": {"target_rank": 1}}
+{"verb": "cmb.parry", "actor": 6, "args": {}}
+menu.return
+enc.fight
+{"verb": "cmb.parry", "actor": 1, "args": {}}
+{"verb": "cmb.aim", "actor": 4, "args": {"target_rank": 1}}
+{"verb": "cmb.attack", "actor": 5, "args": {"target_rank": 1}}
+{"verb": "cmb.parry", "actor": 6, "args": {}}
+menu.return
+enc.fight
+{"verb": "cmb.parry", "actor": 1, "args": {}}
+{"verb": "cmb.aim", "actor": 4, "args": {"target_rank": 1}}
+{"verb": "cmb.attack", "actor": 5, "args": {"target_rank": 1}}
+{"verb": "cmb.parry", "actor": 6, "args": {}}
+menu.return
+trail.move {"dir": "N"}
+post.infirmary
+session.save {"slot": 1}
