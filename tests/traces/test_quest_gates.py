@@ -1,4 +1,4 @@
-# Version: 0.2.0 | 2026-11-02
+# Version: 0.2.0 | 2026-12-31
 """BR-34 / OQ-7: real key/infamy gate matrix and protected panel traversal."""
 
 from pathlib import Path
@@ -7,7 +7,7 @@ from cradle.simcli import parse_script
 
 
 def prefix(j, site):
-    for _, cmd in parse_script(Path(__file__).parents[1] / "golden/golden_good.txt"):
+    for _, cmd in parse_script(Path(__file__).parents[2] / "golden/golden_good.txt"):
         j.do(cmd["verb"], actor=cmd["actor"], **cmd["args"])
         if j.e.s["world"]["map_id"] == site:
             return

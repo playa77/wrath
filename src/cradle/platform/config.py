@@ -1,4 +1,4 @@
-# Version: 0.2.0 | 2026-11-02
+# Version: 0.2.0 | 2026-12-31
 """Spec §4: local configuration and stdlib-only path resolution."""
 
 import json
@@ -54,7 +54,7 @@ def resolve_paths(env: Mapping[str, str] | None = None) -> Paths:
         home = Path(env["HOME"]) / ".local" / "share" / "cradle"
     else:
         home = Path.cwd() / "userdata"
-    return Paths(home.resolve(), Path(__file__).resolve().parents[1] / "content")
+    return Paths(home.resolve(), Path(__file__).resolve().parents[3] / "godot" / "content")
 
 
 def load_config(path: Path, env: Mapping[str, str] | None = None) -> Config:

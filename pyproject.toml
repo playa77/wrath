@@ -1,4 +1,4 @@
-# Version: 0.2.0 | 2026-11-02
+# Version: 0.2.0 | 2026-12-31
 [build-system]
 requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
@@ -23,7 +23,7 @@ cradle-content-check = "cradle.platform.contentload:check_main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-cradle = ["content/**/*.json", "content/*.txt", "assets/*.png", "assets/*.txt"]
+cradle = ["assets/*.png", "assets/*.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

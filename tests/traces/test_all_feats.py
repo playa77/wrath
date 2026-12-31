@@ -1,4 +1,4 @@
-# Version: 0.2.0 | 2026-11-02
+# Version: 0.2.0 | 2026-12-31
 """Every feat family is exercised by legitimately advanced members (§12a)."""
 
 from pathlib import Path
@@ -30,7 +30,7 @@ def test_every_normal_feat_routes_through_paid_learning_and_combat(tmp_path):
     j = Campaign(tmp_path)
     e = j.e
     for _, cmd in parse_script(
-        Path(__file__).parents[1] / "golden/advanced_training.txt"
+        Path(__file__).parents[2] / "golden/advanced_training.txt"
     ):
         j.do(cmd["verb"], actor=cmd["actor"], **cmd["args"])
     expected = set(range(1, 53)) | {54, 55, 56}

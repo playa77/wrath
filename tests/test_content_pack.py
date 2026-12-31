@@ -1,4 +1,4 @@
-# Version: 0.2.0 | 2026-11-02
+# Version: 0.2.0 | 2026-12-31
 """Real data audits (BR-1/2/3/30/32/33; FR-MAG-002; AC-Content)."""
 
 import json
@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_full_pack_audit():
     # AC-Content / D01–04: counts, anchors, cross references, and reachability.
-    regs = load_all(ROOT / "src/cradle/content")
+    regs = load_all(ROOT / "godot/content")
     audit(regs)
     lint_strings(regs)
     assert check_main([]) == 0
@@ -23,7 +23,7 @@ def test_full_pack_audit():
 
 def test_authoritative_attribute_and_hp_rows():
     # BR-1/2/3: representative boundaries including all profession extensions.
-    regs = load_all(ROOT / "src/cradle/content")
+    regs = load_all(ROOT / "godot/content")
     professions = {r["id"]: r for r in regs["registries/professions.json"]["rows"]}
     assert professions["white_hunter"]["hp_table"] == (
         10,
@@ -61,7 +61,7 @@ def test_authoritative_attribute_and_hp_rows():
 
 def test_generation_is_reproducible():
     # ADR-3: committed JSON is reproducible, independent of RNG or wall time.
-    paths = list((ROOT / "src/cradle/content").rglob("*.json"))
+    paths = list((ROOT / "godot/content").rglob("*.json"))
     before = {p: p.read_bytes() for p in paths}
     for tool in [
         "build_content.py",
@@ -78,7 +78,7 @@ def test_generation_is_reproducible():
 def test_text_payload_lengths():
     # R-5: fifteen authored folios, 40–90 words each.
     rows = json.loads(
-        (ROOT / "src/cradle/content/text/folios.json").read_text(encoding="utf-8")
+        (ROOT / "godot/content/text/folios.json").read_text(encoding="utf-8")
     )["rows"]
     for row in rows:
         assert 40 <= len(row["text"].split()) <= 90, (
@@ -92,7 +92,7 @@ def test_anchor_corruption_is_rejected(tmp_path):
     import shutil
 
     root = tmp_path / "content"
-    shutil.copytree(ROOT / "src/cradle/content", root)
+    shutil.copytree(ROOT / "godot/content", root)
     file = root / "registries/menaces.json"
     doc = json.loads(file.read_text(encoding="utf-8"))
     doc["rows"].pop()
@@ -107,7 +107,7 @@ def test_removed_transfer_and_functional_silent_audio_contract():
     from cradle.engine.commands import VERBS
 
     assert not any("transfer" in verb for verb in VERBS)
-    regs = load_all(ROOT / "src/cradle/content")
+    regs = load_all(ROOT / "godot/content")
     texts = [r["text"] for r in regs["text/dialogue.json"]["rows"]]
     assert texts.count("I choose you because Doctor Voss would never suspect you.") == 1
     assert not any("veteran" in text.lower() for text in texts)

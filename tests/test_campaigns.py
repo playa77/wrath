@@ -1,4 +1,4 @@
-# Version: 0.2.0 | 2026-11-02
+# Version: 0.2.0 | 2026-12-31
 """TRACE-10/11/12; AC-Campaign/Determinism/Persist: command-only golden runs."""
 
 import json
@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from cradle.simcli import run_script
 
-GOLDEN = Path(__file__).parent / "golden"
+GOLDEN = Path(__file__).resolve().parents[1] / "golden"
 
 
 @pytest.mark.parametrize("kind", ["good", "evil", "tribunal", "site_reset"])

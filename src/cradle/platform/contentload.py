@@ -1,4 +1,4 @@
-# Version: 0.2.0 | 2026-11-02
+# Version: 0.2.0 | 2026-12-31
 """Spec §5.0 / WP-1.5: fail-fast immutable registry loading and string lint."""
 
 import argparse
@@ -143,7 +143,7 @@ def check_main(argv: list[str] | None = None) -> int:
         "root",
         nargs="?",
         type=Path,
-        default=Path(__file__).resolve().parents[1] / "content",
+        default=Path(__file__).resolve().parents[3] / "godot" / "content",
     )
     args = parser.parse_args(argv)
     try:

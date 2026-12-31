@@ -1,11 +1,11 @@
-# Version: 0.2.0 | 2026-11-02
+# Version: 0.2.0 | 2026-12-31
 """One-folder desktop bundle including read-only content, font and metadata."""
 from pathlib import Path
 from PyInstaller.utils.hooks import collect_submodules, copy_metadata
 
 root=Path(SPECPATH).parent
 analysis=Analysis([str(root/'src/cradle/main.py')],pathex=[str(root/'src')],
-    binaries=[],datas=[(str(root/'src/cradle/content'),'cradle/content'),
+    binaries=[],datas=[(str(root/'godot/content'),'../godot/content'),
                        (str(root/'src/cradle/assets'),'cradle/assets')]+copy_metadata('cradle-wrath'),
     hiddenimports=collect_submodules('cradle.engine'),hookspath=[],runtime_hooks=[],excludes=[])
 pyz=PYZ(analysis.pure)
