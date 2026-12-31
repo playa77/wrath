@@ -2,8 +2,10 @@
 ## Task 12 machinery tests: Journey engine wiring (isolated home, dispatch +
 ## envelope + director-scan plumbing, path BFS oracle vectors) and the
 ## factored sim_cli script parser (shorthand, JSON lines, comments/blanks,
-## exact bad-line errors). Full Journey walks/settles run in the director-wave
-## parity scripts once those directors land.
+## exact bad-line errors). Task 13 updates the boot session.new path (starter
+## six + stock now land) while still asserting an unknown director module
+## returns runtime_module_not_ported. Full Journey walks/settles run in the
+## director-wave parity scripts once those directors land.
 extends "res://tests/harness/base_test.gd"
 
 const Journey := preload("res://tests/harness/journey.gd")
@@ -54,19 +56,33 @@ func test_journey_do_dispatch_and_director_scan_errors() -> void:
 	t.eq(res[0]["data"]["reason"], "Unknown option.", "unknown-option text reason")
 	t.eq(JSON.stringify(j.e.s), before, "failed dispatch rolled back")
 	t.eq(j.commands, [], "allow_error=true does not record commands (Python parity)")
-	# Boot menu option 1 dispatches session.new -> core calls creation.starter_six;
-	# the creation director has not landed yet, so the not-ported record is
-	# converted into an ERROR event by dispatch (envelope + director scan).
+	# Boot menu option 1 dispatches session.new; the creation + outfitter
+	# directors are scanned and complete it: autosave SAVE_WRITTEN then the
+	# post MENU with the starter six in the roster. The director scan still
+	# resolves an unknown module to the not-ported record (proving the lookup
+	# path was not removed when the first directors landed).
 	var boot: Array = j.do("menu.choose", {"option_key": "1"}, null, true)
-	t.eq(boot.size(), 1, "director-scan failure is one ERROR event")
-	t.eq(boot[0]["kind"], "ERROR", "director failure ERROR kind")
-	t.eq(boot[0]["data"]["verb"], "menu.choose", "outer dispatch verb stamped")
-	t.eq(
-		boot[0]["data"]["reason"],
-		"runtime_module_not_ported",
-		"missing creation director yields the not-ported module reason"
+	t.eq(boot.size(), 2, "session.new emits SAVE_WRITTEN + MENU")
+	t.eq(boot[0]["kind"], "SAVE_WRITTEN", "autosave emitted first")
+	t.eq(boot[1]["kind"], "MENU", "post menu emitted second")
+	t.eq(boot[1]["data"]["menu_id"], "post", "post menu served")
+	t.eq(j.e.s["phase"], "post", "session.new entered post")
+	t.eq(j.e.s["roster"].size(), 6, "starter six created")
+	var missing: Variant = j.e.call_director("__unported__", "handler", {})
+	t.is_true(
+		typeof(missing) == TYPE_DICTIONARY and (missing as Dictionary).has("__err__"),
+		"unknown director returns an error record"
 	)
-	t.eq(JSON.stringify(j.e.s), before, "director failure rolled back")
+	t.eq(
+		str((missing as Dictionary).get("__err__", "")),
+		"DomainError",
+		"unknown director record kind"
+	)
+	t.eq(
+		str((missing as Dictionary).get("reason", "")),
+		"runtime_module_not_ported",
+		"unknown director yields the not-ported module reason"
+	)
 	t.eq(j.commands, [], "still no recorded commands")
 	# Successful command path records the envelope and returns events.
 	var ok: Array = j.do("menu.choose", {"configure": "sound"})

@@ -1,0 +1,12 @@
+session.new
+chr.begin_recruit
+chr.pick_strain {"strain": "STRANGE"}
+chr.pick_profession {"prof": "white_hunter"}
+chr.accept {"name": "New Explorer"}
+chr.begin_recruit
+chr.pick_strain {"strain": "club_stock"}
+chr.pick_profession {"prof": "scout"}
+chr.reject
+session.save {"slot": 1}
+session.quit_to_menu
+session.continue {"slot": 1}
