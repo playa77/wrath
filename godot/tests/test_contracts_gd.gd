@@ -271,6 +271,10 @@ func test_dispatch_not_ported_verb_rolls_back() -> void:
 	# rollback: byte-identity requires the checkpoint restore, not just a
 	# silent no-op.
 	var e := _engine()
+	# The roster director exists now; erase it from the scanned instances so
+	# this contract test keeps probing the unported-module path deterministically
+	# no matter which directors later tasks land.
+	e._directors.erase("roster")
 	var s_before := PyJson.dumps(e.s)
 	var rng_before := PyJson.dumps(e.rng.state())
 	var evs: Array = e.dispatch({"verb": "chr.list", "actor": null, "args": {}})
