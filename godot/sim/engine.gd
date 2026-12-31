@@ -20,11 +20,10 @@
 ## parameter becomes an args.get read whose downstream type checks reject
 ## the same input (verdict identical, message-level divergence only).
 ##
-## Save flows before Task 11: the sinks wired by build_engine are
-## placeholder in-memory Callables (TODO(T11) markers at every persistence
-## boundary); write-side plumbing runs mechanically on a labeled stub
-## snapshot, while the read/validate-side handlers (session_continue,
-## backup_member) return the not-ported record until persistence.gd lands.
+## Save flows (Task 11): build_engine wires SaveIO-backed sinks bound to the
+## resolved Paths with Persistence validators, exactly like Python
+## main.build_engine; snapshots come from Persistence.snapshot and restores
+## from Persistence.restore.
 class_name CradleEngine
 extends RefCounted
 
@@ -32,10 +31,16 @@ const Commands := preload("res://sim/commands.gd")
 const ContentLoad := preload("res://platform/contentload.gd")
 const Errors := preload("res://sim/errors.gd")
 const Events := preload("res://sim/events.gd")
+const Paths := preload("res://platform/paths.gd")
+const Persistence := preload("res://sim/persistence.gd")
 const Rng := preload("res://sim/rng.gd")
+const SaveIO := preload("res://platform/saveio.gd")
 const SimTypes := preload("res://sim/types.gd")
 const State := preload("res://sim/state.gd")
 const Support := preload("res://sim/support.gd")
+
+## importlib.metadata.version("cradle-wrath") in Python.
+const PACKAGE_VERSION := "0.2.0"
 
 ## Self-reference for fresh trees: class_name is never load-bearing there
 ## (the Task 1 ruling — no global class cache exists in headless CI runs),
@@ -59,7 +64,7 @@ var event_log: Array = []
 var current_verb := ""
 ## User-data root chosen by build_engine. Python's composition root returns
 ## (engine, paths, cfg); the port's factory returns the engine alone, so it
-## carries the home the Task 11 sink wiring will use.
+## carries the resolved home the sinks target.
 var home := ""
 var save_sink: Callable
 var read_sink: Callable
@@ -139,14 +144,16 @@ static func _thaw_json(value: Variant) -> Variant:
 
 
 ## The factory every harness and CLI uses (mirrors main.build_engine):
-## load and lint the shipped pack, seed the generator, build the boot
-## placeholder, wire the sinks. Task 11 replaces the placeholder sinks and
-## adds the Paths/config resolution (TODO(T11) markers).
+## resolve paths (explicit home > CRADLE_HOME > user://), load config, load
+## and lint the shipped pack, seed the generator, build the boot placeholder,
+## wire the SaveIO-backed sinks, and stamp the config_echo (+ version).
 @warning_ignore("shadowed_variable")
-static func build_engine(seed: int, home: String) -> EngineScript:
-	# TODO(T11): resolve_paths (config.py) — the pack is repo-shipped at
-	# res://content and `home` is the user-data root the sinks will target.
-	var regs: Dictionary = ContentLoad.load_all("res://content")
+static func build_engine(seed: int, home: String = "") -> EngineScript:
+	var paths: Paths = Paths.resolve_paths()
+	if home != "":
+		paths = Paths.new(home, paths.content)
+	var cfg: Dictionary = Paths.load_config(paths.config)
+	var regs: Dictionary = ContentLoad.load_all(paths.content)
 	if regs.is_empty():
 		push_error("build_engine: content load failed: " + ContentLoad.last_error)
 		return null
@@ -157,49 +164,44 @@ static func build_engine(seed: int, home: String) -> EngineScript:
 	var rng_engine: Rng = Rng.new(seed)
 	var placeholder: Dictionary = State.new_game(seed, data["rules"][0])
 	placeholder["phase"] = "boot"
-	var engine: EngineScript = EngineScript.new(placeholder, rng_engine, data, _placeholder_sinks())
+	var engine: EngineScript = EngineScript.new(
+		placeholder, rng_engine, data, _make_sinks(paths, regs)
+	)
 	engine.seed = seed
-	engine.home = home
-	# TODO(T11): load_config(paths.config) + the package version. The
-	# shipped defaults (config.py's dataclass) plus the repo version stand
-	# in until the config port lands.
+	engine.home = paths.home
+	# Python: {k: v for k, v in asdict(cfg).items() if k != "path"} then
+	# ["version"] = version("cradle-wrath") — key order is save-format contract.
 	engine.s["config_echo"] = {
-		"window_scale": 1,
-		"time_lag": 4,
-		"sound": true,
-		"debug": false,
-		"version": "0.2.0",
+		"window_scale": cfg["window_scale"],
+		"time_lag": cfg["time_lag"],
+		"sound": cfg["sound"],
+		"debug": cfg["debug"],
+		"version": PACKAGE_VERSION,
 	}
 	return engine
 
 
-## TODO(T11): replace with SaveIO-backed sinks (write_slot/read_slot/
-## backup_member/restore_member/erase_all bound to Paths with Persistence
-## validators). Placeholder in-memory Callables in the Python sink shapes;
-## nothing reads them back before Task 11 lands.
-static func _placeholder_sinks() -> Dictionary:
-	var store: Dictionary = {}
-	var save := func(slot, doc):
-		var fname := "slot%d.json" % int(slot)
-		store[fname] = doc
-		return fname
-	var read := func(slot):
-		return store.get("slot%d.json" % int(slot), null)
-	var backup := func(member):
-		var fname := "backup_%s.json" % str(member["id"])
-		store[fname] = member
-		return fname
-	var restore := func(fname):
-		return store.get(str(fname), null)
-	var erase := func(confirmed):
-		store.clear()
-		return null
+## Real file-backed sinks (Python main.build_engine partials): SaveIO
+## operations bound to Paths, with Persistence validators for save slots and
+## Persistence.validate_member (SimTypes) for member exports.
+static func _make_sinks(paths, regs: Dictionary) -> Dictionary:
+	var save_validator := func(doc): return Persistence.validate(doc, regs)
+	var save_sink := func(slot, doc):
+		return SaveIO.write_slot(slot, doc, paths, save_validator)
+	var read_sink := func(slot):
+		return SaveIO.read_slot(slot, paths, save_validator)
+	var backup_sink := func(member):
+		return SaveIO.backup_member(member, paths, Persistence.validate_member)
+	var restore_sink := func(filename):
+		return SaveIO.restore_member(filename, paths, Persistence.validate_member)
+	var erase_sink := func(confirm):
+		return SaveIO.erase_all(confirm, paths)
 	return {
-		"save_sink": save,
-		"read_sink": read,
-		"backup_sink": backup,
-		"restore_sink": restore,
-		"erase_sink": erase,
+		"save_sink": save_sink,
+		"read_sink": read_sink,
+		"backup_sink": backup_sink,
+		"restore_sink": restore_sink,
+		"erase_sink": erase_sink,
 	}
 
 
@@ -423,20 +425,6 @@ func call_director(module: String, handler: String, call_args: Dictionary) -> Va
 	return director.call(handler, self, call_args)
 
 
-## TODO(T11): the persistence.* call sites. Until Task 11 lands
-## persistence.gd, the read/validate-side save flows are not-ported
-## rejections (the same observable class as an unported director).
-func _t11_persistence_unported(what: String) -> Dictionary:
-	return Errors.domain(current_verb, "runtime_module_not_ported")
-
-
-## TODO(T11): persistence.snapshot is Task 11's module. Until it lands the
-## save sinks receive this labeled stub document — the placeholder sinks
-## store whatever they are given, and no save flow is read back before the
-## persistence port.
-func _t11_snapshot_stub() -> Dictionary:
-	return {"__t11_placeholder__": true, "tick": int(s["tick"])}
-
 # --- core verb handlers (core.py, ported one for one) -----------------------
 
 
@@ -483,9 +471,15 @@ func session_continue(args: Dictionary) -> Variant:
 	if not err.is_empty():
 		return err
 	var slot: Variant = args.get("slot", 0)
-	read_sink.call(slot)
-	# TODO(T11): persistence.restore(doc) -> rng restore + state reassign.
-	return _t11_persistence_unported("restore")
+	var doc: Variant = read_sink.call(slot)
+	if is_error(doc):
+		return doc
+	var restored: Variant = Persistence.restore(doc)
+	if is_error(restored):
+		return restored
+	rng.restore(restored["rng_state"])
+	s = restored["state"]
+	return [Events.menu("post", {}, []), Events.state({"continued": slot})]
 
 
 func session_save(args: Dictionary) -> Variant:
@@ -496,8 +490,10 @@ func session_save(args: Dictionary) -> Variant:
 	)
 	if not err.is_empty():
 		return err
-	# TODO(T11): persistence.snapshot(self.s, self.rng) replaces the stub.
-	return [Events.save_written(str(save_sink.call(slot, _t11_snapshot_stub())))]
+	var written: Variant = save_sink.call(slot, Persistence.snapshot(s, rng))
+	if is_error(written):
+		return written
+	return [Events.save_written(str(written))]
 
 
 ## Internal (no verb dispatches here): the post-phase snapshot to slot 0.
@@ -507,8 +503,10 @@ func autosave() -> Variant:
 	)
 	if not err.is_empty():
 		return err
-	# TODO(T11): persistence.snapshot replaces the stub document.
-	return [Events.save_written(str(save_sink.call(0, _t11_snapshot_stub())))]
+	var written: Variant = save_sink.call(0, Persistence.snapshot(s, rng))
+	if is_error(written):
+		return written
+	return [Events.save_written(str(written))]
 
 
 func session_demo(args: Dictionary) -> Array:
@@ -574,9 +572,22 @@ func backup_member(args: Dictionary) -> Variant:
 	var doc: Variant = read_sink.call(args.get("slot", 0))
 	if is_error(doc):
 		return doc
-	# TODO(T11): persistence.validate(doc) — the full save-document
-	# validator lands with the persistence module.
-	return _t11_persistence_unported("validate")
+	var verdict: Dictionary = Persistence.validate(doc)
+	if not verdict.is_empty():
+		return verdict
+	var member_id: Variant = args.get("member", null)
+	var found: Variant = null
+	for row in doc["roster"]:
+		if _safe_eq(row["id"], member_id):
+			found = row
+			break
+	err = Support.require(found != null, "runtime_unknown_member")
+	if not err.is_empty():
+		return err
+	var written: Variant = backup_sink.call(found)
+	if is_error(written):
+		return written
+	return [Events.save_written(str(written))]
 
 
 func restore_member(args: Dictionary) -> Variant:
@@ -587,6 +598,8 @@ func restore_member(args: Dictionary) -> Variant:
 	if not err.is_empty():
 		return err
 	var m: Variant = restore_sink.call(args.get("filename", null))
+	if is_error(m):
+		return m
 	# validate_member is already ported (SimTypes, from persistence.py).
 	var verdict: Dictionary = SimTypes.validate_member(m)
 	if not verdict.is_empty():
@@ -617,7 +630,9 @@ func new_game_erase(args: Dictionary) -> Variant:
 	var err: Dictionary = Support.require(erase_sink.is_valid(), "runtime_erase_sink_unavailable")
 	if not err.is_empty():
 		return err
-	erase_sink.call(true)
+	var erased: Variant = erase_sink.call(true)
+	if is_error(erased):
+		return erased
 	return session_new({})
 
 

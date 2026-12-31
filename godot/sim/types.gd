@@ -27,6 +27,9 @@ extends RefCounted
 
 const Errors := preload("res://sim/errors.gd")
 
+## types.py schema_version Literal[1] (GameState / SaveDoc / MemberBackup).
+const SCHEMA_VERSION := 1
+
 ## types.py Phase
 const PHASES := ["boot", "post", "trail", "site", "encounter", "combat", "tribunal", "demo"]
 ## types.py Strain — 15 members
