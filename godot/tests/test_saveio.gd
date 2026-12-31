@@ -775,6 +775,26 @@ func test_persistence_validation_rejections() -> void:
 	var rres: Variant = Persistence.restore(bad)
 	t.eq(_err_kind(rres), "SaveError", "restore rejects invalid docs")
 	t.eq(_err_msg(rres), "Continue requires a post snapshot", "restore carries validate message")
+	# validate (Python parity) does not require expedition.ranks, but restore
+	# must reject a save missing it cleanly instead of crashing the engine.
+	var no_ranks: Dictionary = doc.duplicate(true)
+	no_ranks["expedition"].erase("ranks")
+	no_ranks["engine"]["expedition"].erase("ranks")
+	t.eq(Persistence.validate(no_ranks), {}, "missing ranks still validates (oracle parity)")
+	var nrres: Variant = Persistence.restore(no_ranks)
+	t.eq(_err_kind(nrres), "SaveError", "restore rejects missing ranks with SaveError")
+	t.eq(_err_msg(nrres), "Invalid save snapshot", "missing ranks restore message")
+	var home := _home("validate_no_ranks_continue")
+	var paths := _paths(home)
+	var w: Variant = SaveIO.write_slot(1, no_ranks, paths)
+	t.is_true(not _is_err(w), "malformed save written structurally: " + _err_msg(w))
+	var e: CradleEngine = CradleEngine.build_engine(7, home)
+	var before: String = JSON.stringify(e.s)
+	var evs: Array = _dispatch(e, "session.continue", {"slot": 1})
+	t.eq(evs.size(), 1, "continue on missing ranks is a single event")
+	t.eq(evs[0]["kind"], "ERROR", "continue on missing ranks is ERROR")
+	t.eq(evs[0]["data"]["reason"], "Invalid save snapshot", "missing ranks ERROR reason")
+	t.eq(JSON.stringify(e.s), before, "state untouched after missing ranks load")
 
 
 func test_persistence_snapshot_and_site_helpers() -> void:

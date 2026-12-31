@@ -288,6 +288,8 @@ static func restore(doc) -> Variant:
 	var d: Dictionary = doc
 	var s: Dictionary = (d["engine"] as Dictionary).duplicate(true)
 	var exp: Dictionary = s["expedition"]
+	if not exp.has("ranks") or typeof(exp["ranks"]) != TYPE_DICTIONARY:
+		return Errors.save("Invalid save snapshot")
 	var ranks_in: Dictionary = exp["ranks"]
 	var ranks: Dictionary = {}
 	for k in ranks_in:
