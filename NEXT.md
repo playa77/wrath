@@ -1,0 +1,484 @@
+<!-- Version: 0.3.0-dev | 2026-12-31 -->
+# NEXT — continue the Godot 4.8 rewrite from exactly here
+
+This file is the handoff for the next agent session. It records the original
+plan, what has been achieved, what remains, and every convention/ruling needed
+to continue without re-discovering anything.
+
+**Read these two documents first (they are the authority):**
+- Spec: `docs/superagent/specs/2026-12-31-godot-4-rewrite-design.md`
+- Plan: `docs/superagent/plans/2026-12-31-godot-rewrite-engine-parity.md` (Plan 1 of 3 — the 28-task engine-parity plan)
+
+The project: rewrite the deterministic Python CRPG *The Cradle Plateau: The
+Wrath of Doctor Voss* (Python 3.12 + tcod, still present in `src/`, `tests/`)
+as a Godot 4.8 game, preserving the abstract game logic with **golden-hash
+parity** as the acceptance proof. The Python implementation is the *parity
+oracle* during development and is removed only in a later phase (Plan 3).
+
+---
+
+## 0. TL;DR — resume in 60 seconds
+
+- You are on branch **`godot-parity`** (PR opened against `main`; the work
+  lives in this branch/worktree). HEAD at handoff: see `git log -1`.
+- **Done & merged: Tasks 1–9 of 28** (foundations, determinism kernel,
+  content loader/audit, test runner, CI job). Godot suite: `8 files, 45
+  passed, 0 failures`. Python oracle untouched & green (693 tests; last
+  re-verified at Task 2).
+- **Next action: Task 10 — "State, command registry, engine core with
+  transactional dispatch"** (full text: plan §"Task 10"). No code exists for
+  it yet. A local branch `godot-parity-t10` / worktree
+  `.worktrees/godot-parity/t10` (at base `17007e5`) was prepared on the
+  original machine but its implementer produced zero artifacts twice —
+  start Task 10 with a **fresh** implementer (see §4, §6-T10).
+- Then T11 → T12 → T13…T26 → T27 (golden gate) → T28 (closeout), following
+  the plan's wave table (§1 below).
+- All work is on `godot-parity`; `main` holds only docs (spec, plan, ignore
+  commit). Nothing had been pushed before the PR; the PR carries the branch.
+
+---
+
+## 1. Original plan vs. achieved
+
+Plan = 28 tasks in 22 waves (table from the plan, statuses added here).
+"Done" = implemented, task-reviewed (spec + quality), and merged into
+`godot-parity` via `--no-ff` merge of its per-task branch.
+
+| Wave | Task | Status | Commits (branch history) | Notes |
+|---|---|---|---|---|
+| 1 | **T1** Godot scaffold, headless test runner, CI job | ✅ | `ebfb3cd`, `2975154` (+plan `d3ed50e`) | Runner contract + engine-fact deviations (below) |
+| 2 | **T2** Relocate content + golden data (shared, single copy) | ✅ | `0133635` (+plan `e050f88`) | 59 pure renames; oracle 693 green; PyInstaller datas dest ratified |
+| 3 | **T3** Content loader with oracle-locked load order | ✅ | `689c020`, `84bfbca` (merge `000d71a`) | 48-file load order byte-identical to oracle fixture |
+| 3 | **T5** Python-semantics compatibility helpers (`py_compat.gd`) | ✅ | `1cd38e6` (merge `9130100`) | floor div, banker's round, tuple cmp, `parse_dice`, `bit_length` |
+| 3 | **T6** Bit-exact CPython MT19937 port | ✅ | `569b7af` (merge `be318e9`) | plan amended `050ba47` — see incident below |
+| 3 | **T8** Canonical JSON serializer + sha256 (`py_json.gd`) | ✅ | `b3105c3`, `506ed4b`, `a2152d4` (merge `db720e8`) | byte-identical to `json.dumps(sort_keys=True, separators=(",",":"))` |
+| 4 | **T4** Content audit port (`contentaudit.gd`) | ✅ | `ead2b1a` (merge `704fac9`) | 15 check families, corruption tests, mutation-tested BFS |
+| 4 | **T7** SeededRng port (draw log, rollback, replay hash) | ✅ | `34fe98b`, `5c989c0` (merge `17007e5`) | fixture byte-identical under Python 3.12 |
+| 5 | **T9** Engine foundations (errors, events, types, support) | ✅ | `8233aed` (merge `a2e6fb3`) | 33-case cross-engine mutation matrix identical |
+| 6 | **T10** State, command registry, engine core w/ transactional dispatch | **NEXT** | — | stalled twice (zero artifacts); fresh dispatch needed |
+| 7 | **T11** Persistence + save I/O (`persistence.gd`, `paths.gd`, `saveio.gd`) | pending | — | see §6 |
+| 8 | **T12** Journey harness, `sim_cli`, parity driver, CI parity job | pending | — | see §6 |
+| 9 | **T13** creation director (+ first parity script) | pending | — | |
+| 10 | **T14** roster director | pending | — | |
+| 11 | **T15** training director | pending | — | |
+| 12 | **T16** credit director ‖ **T17** body module | pending | — | disjoint files: may run parallel |
+| 13 | **T18** timekeep library + infirmary director ‖ **T19** outfitter director | pending | — | disjoint files: may run parallel |
+| 14 | **T20** trail + encounters directors | pending | — | |
+| 15 | **T21** combat director | pending | — | |
+| 16 | **T22** feats director | pending | — | |
+| 17 | **T23** sites director | pending | — | |
+| 18 | **T24** scripts director (site DSL + special scenes) | pending | — | |
+| 19 | **T25** quests director | pending | — | |
+| 20 | **T26** tribunal director | pending | — | |
+| 21 | **T27** Integration — golden gate, audits, performance | pending | — | THE parity gate: 4 campaigns ×3 + advanced_training vs `golden/hashes.json` |
+| 22 | **T28** Plan-1 closeout — verification evidence and docs | pending | — | |
+
+After Plan 1: **Plan 2** (spec §9 phases 4–5: presentation & platform —
+isometric world, UI, exports) and **Plan 3** (phase 6: Python removal) are
+not written yet. Write Plan 2 with the `writing-plans` skill once T27/T28
+close; it must build on the as-built engine surface (see §8).
+
+### What exactly was built (files on `godot-parity`)
+
+```
+godot/
+  project.godot                    Godot 4.8 project (gl_compatibility)
+  .gitignore
+  content/                         the 48-file JSON content pack (moved from src/cradle/content)
+  sim/                             pure sim code (RefCounted only; NO scene tree access)
+    py_compat.gd                   Python semantics: py_floor_div, banker_round, cmp_tuples, parse_dice, bit_length
+    mt19937.gd                     bit-exact CPython MT19937 (seeding incl. init_genrand prefill, randint/randrange, 625-int state)
+    py_json.gd                     Python-canonical JSON dumps + sha256_hex + event_stream_hash
+    rng.gd                         SeededRng: d100/dice/chance/pick + draw log + checkpoint/rollback + state/restore + replay_hash
+    errors.gd                      error RECORDS ({__err__: DomainError|ContentError|SaveError|InvariantBreach, ...})
+    events.gd                      event constructors (MSG/MENU/STATE/MAP/COMBAT/SFX_FLAG/SAVE_WRITTEN/ENDING/ERROR) + stamp
+    types.gd                       SimTypes consts (all 17 Literal enums) + member/DTO validators (hand-written, error strings byte-exact)
+    support.gd                     lookup guards, thaw, party helpers, require
+    directors/                     (empty — created by T10: .gitkeep)
+  platform/
+    contentload.gd                 load_all(content_dir) + envelope/dup validation + lint_strings + check()
+    contentaudit.gd                audit(regs) -> Array[String]; 15 check families
+  tests/
+    harness/base_test.gd           BaseTest (var t)
+    harness/run_tests.gd           headless runner (see §3 for invocation)
+    test_sanity.gd, test_py_compat.gd, test_py_json.gd, test_mt19937.gd, test_rng.gd,
+    test_contentload.gd, test_content_pack.gd, test_foundations.gd
+    fixtures/                      content_order.json, json_canon.json, rng_vectors.json, rng_seeded.json
+golden/                            MOVED from tests/golden: 5 campaign scripts + hashes.json + parity/.gitkeep
+tools/
+  gen_content_order.py             oracle fixture generator (run with Python 3.12 venv)
+  gen_json_fixtures.py
+  gen_rng_fixtures.py
+  gen_rng_seeded_fixture.py
+  (build_*.py unchanged, from the Python project)
+docs/superagent/specs/2026-12-31-godot-4-rewrite-design.md
+docs/superagent/plans/2026-12-31-godot-rewrite-engine-parity.md   (Plan 1 — AMENDED on this branch: 3 plan amendments)
+```
+
+Not yet existing (T10–T12 will add): `godot/sim/state.gd`,
+`godot/sim/commands.gd`, `godot/sim/engine.gd`,
+`godot/sim/persistence.gd`, `godot/platform/paths.gd`,
+`godot/platform/saveio.gd`, `godot/tests/harness/journey.gd`,
+`godot/tools/sim_cli.gd`, `tools/parity.py`, `godot/tests/test_contracts_gd.gd`,
+`godot/tests/test_saveio.gd`, etc. — all fully specified in the plan.
+
+### Measured state at handoff
+
+- Godot suite (HEAD `704fac9`): `8 files, 45 passed, 0 failures`, exit 0
+  (the two non-summary stdout lines — the content-loader summary and one
+  deliberate negative-path printed line — are specified, asserted behavior).
+- Python oracle: `cradle-content-check` OK (48 registries); `pytest -q` =
+  **693 passed** (measured at T2; T3–T9 only added `godot/` files, so the
+  oracle stayed untouched; re-run to confirm when convenient).
+
+### Incident log (things a successor must know)
+
+1. **Plan's MT19937 transcription was wrong** — omitted CPython's
+   `init_genrand(19650218)` pre-fill; the oracle-truth fixture caught it; the
+   port was fixed against `_randommodule.c` v3.12.14 and the plan amended
+   (`050ba47`). `godot/sim/mt19937.gd` is authoritative, not the plan text.
+   The fixture is truth: never regenerate fixtures to force a pass.
+2. **T10 stalled twice due to a usage limit** — the implementer session
+   produced zero artifacts both times (clean worktree, no commits, no report).
+   The session finally reported the cause: **"OpenCode Go 5 hour usage limit
+   reached"** (provider quota exhausted for the model/account, not a logic
+   failure). The same zero-artifact signature hit T6/T7/T9 before and a chase
+   revived them; T10's sessions remained quota-blocked. For T10: dispatch a
+   **fresh** implementer when quota is available (or switch model/variant);
+   if the same session still returns zero artifacts, break the task up or
+   reconsider the assignment.
+3. **Job-board "completed" is unreliable** — it sometimes showed completed for
+   sessions that had produced nothing. **Authoritative completion evidence =
+   branch commits exist + report file exists** (git log of the task branch).
+4. **Harness blind spots** (mitigated by §5 conventions): a runtime error
+   inside a test method does NOT fail the run; a compile-failed preload gives a
+   vacuous green with SCRIPT ERROR lines; zero discovered test files exits 0
+   green; `passed` counts executed methods including failed ones.
+5. **Task 9 review found a report-accuracy error** (claimed 33 oracle-compared
+   cases; actually 32). Fixed; the 33rd case was then oracle-recorded. Lesson:
+   reports are claims — reviewers verify.
+
+---
+
+## 2. Current repo layout for continuing work
+
+The work is developed in a **worktree** (`.worktrees/godot-parity`, branch
+`godot-parity`) so `main` stays clean. Per-task worktrees
+`.worktrees/godot-parity/t<N>` on flat branches `godot-parity-t<N>` are
+created from the feature HEAD for each task, then merged back:
+
+```bash
+# create task worktree from current feature HEAD
+git worktree add .worktrees/godot-parity/t<N> -b godot-parity-t<N> <feature-head>
+# ... implement, test, commit on the task branch ...
+# merge back after review:
+git -C .worktrees/godot-parity merge --no-ff godot-parity-t<N> -m "Merge Task <N>: <title>"
+git worktree remove .worktrees/godot-parity/t<N>
+git merge-base --is-ancestor godot-parity-t<N> godot-parity && git branch -D godot-parity-t<N>
+git worktree prune
+```
+
+At handoff, these local-only extra worktrees/branches existed (from the
+stalled T10): worktree `.worktrees/godot-parity/t10` on branch
+`godot-parity-t10` at `17007e5` (with a full `.venv`), and the task brief at
+`.superagent/sdd/2026-12-31-godot-rewrite-engine-parity/task-10-brief.md`
+(local-only, untracked). On a fresh checkout you don't have them — recreate
+from the plan text (plan §"Task 10") with the same conventions.
+
+The local SDD workspace (git-ignored `.superagent/sdd/2026-12-31-godot-rewrite-engine-parity/`)
+holds the ledger (`progress.md`), task briefs (`task-N-brief.md`), implementer
+reports (`task-N-report.md`), and review packages (`review-*.diff`). It exists
+only on the original machine; this NEXT.md is the durable, tracked handoff.
+
+---
+
+## 3. Environment & commands
+
+- **Godot**: `Godot_v4.8-stable_linux.x86_64` on PATH (exact name; there is
+  **no** `godot` alias on this host — use the full name).
+- **Tests** (from the worktree root that has `godot/`):
+  ```bash
+  Godot_v4.8-stable_linux.x86_64 --headless --path godot \
+    -s res://tests/harness/run_tests.gd -- --filter <substring>
+  # omit --filter for the full suite; expect "N files, M passed, K failures"
+  ```
+  Current full suite = `8 files, 45 passed, 0 failures` (see §1 measured state).
+- **Python 3.12** (oracle) — **never use the system python3 (it is 3.14)**.
+  Create a per-worktree venv with uv:
+  ```bash
+  uv venv .venv --python 3.12
+  uv pip install --python .venv/bin/python -e '.[dev]'
+  .venv/bin/cradle-content-check
+  .venv/bin/python -m pytest -q            # 693 passed at T2 baseline
+  .venv/bin/python -m cradle.simcli golden/golden_good.txt --seed 7 --hash
+  ```
+  Fixture generators (`tools/gen_*.py`) run with `.venv/bin/python`.
+- **CI** (`.github/workflows/verify.yml`): existing 3-OS Python `verify` job
+  (untouched) + a Linux `godot-verify` job that downloads
+  `https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip`
+  and runs the headless suite. T12 will add the parity step to it.
+- 4.8 asset URL verified HTTP 200 at T1.
+
+---
+
+## 4. Execution methodology (proven to work — keep using it)
+
+Superagent **subagent-driven development** (SDD), one fresh subagent per
+task, review after each:
+
+1. **Task brief** = the task's full text from the plan. Prefer extracting with
+   the skill script if present on the machine:
+   `/home/daniel/.cache/opencode/npm/git-superagent-570ebcb71ec6/1798639348029/node_modules/superagent/skills/subagent-driven-development/scripts/task-brief PLAN_FILE N`
+   Otherwise copy the task section verbatim from the plan into a workspace
+   file. **Briefs contain only the task text — the dispatch prompt must add**
+   the Global Constraints (§5), environment facts (§3), ownership line
+   (`<!-- superagent-ownership: write=<paths>; read=** -->`), and any
+   carry-notes (§6).
+2. **Dispatch implementer** with the brief path, report path
+   (`task-N-report.md`), "no subagents" rule, TDD requirement, and the report
+   contract (Status DONE/DONE_WITH_CONCERNS/BLOCKED/NEEDS_CONTEXT; commits;
+   test summary incl. file count; report path).
+3. **Review** with `task-reviewer` over a review package diff of
+   `BASE..HEAD` (BASE = feature HEAD before the task), giving it the brief,
+   report, diff file, global constraints. Reviewer returns spec compliance
+   verdict + quality verdict + issues by severity.
+4. **Fix loop** (max 5 rounds): resume the implementer with findings → scoped
+   re-review (`re-reviewer`). Minor findings are deferred to a ledger list
+   (→ final review triage). Spec ❌ or Critical/Important findings must be
+   fixed (or parked with a recorded ruling at the cap).
+5. **Merge back** (recipe in §2), mark the task complete.
+6. **Parallel waves**: when a wave's tasks have disjoint files and all their
+   dependencies are merged, dispatch them concurrently in per-task worktrees
+   from the feature HEAD; merge each after its review.
+7. **Chase stalls**: if an implementer session "completes" with zero artifacts
+   (no commits on its branch, no report file), send it a follow-up message
+   ("chase") — this revived T6/T7/T9. T10 resisted a chase (see §1 incident 2).
+
+SDD skill scripts dir (on this machine only):
+`/home/daniel/.cache/opencode/npm/git-superagent-570ebcb71ec6/1798639348029/node_modules/superagent/skills/subagent-driven-development/scripts/`
+(`sdd-workspace`, `task-brief`, `review-package`). Review packages are just
+`git log --oneline BASE..HEAD` + `git diff --stat` + `git diff -U10` (or
+`git diff`) redirected to a uniquely named file.
+
+---
+
+## 5. Binding conventions & rulings (must not be violated)
+
+These came from task reviews/engine probes; breaking any of them wastes work
+or breaks parity:
+
+- **Script resolution**: Godot 4.8 headless `-s` runs on fresh trees cannot
+  resolve `class_name` globals (no editor cache). Therefore: test files
+  **`extends "res://tests/harness/base_test.gd"` by path**, and every
+  cross-file class reference uses
+  `const <Name> := preload("res://<path>.gd")`. `class_name` may exist but is
+  never load-bearing. No `--import` step anywhere.
+- **Sim purity**: nothing under `godot/sim/` may `extends` a Node type, call
+  `get_tree()`/`get_node()`, reference `Engine.`, `Input.`, `Time.`,
+  `SceneTree`, or preload `res://scenes`. A purity scan test exists (added in
+  T10 per plan). Directories `godot/platform/` may do file I/O
+  (`FileAccess`/`DirAccess`/`OS`).
+- **Directors access state via `e.s`** (engine reference), never a captured
+  Dictionary — rollback reassigns `s = pre` on failure.
+- **Error model**: handlers return either an Array of events or a single
+  error **record** Dictionary (`errors.gd` — `{ "__err__": "...", ... }`,
+  detectable with `has("__err__")`); no exceptions. `Errors.domain/content/save/invariant`
+  build records; `SaveError`/`InvariantBreach` messages live under `"msg"` (T9 convention).
+- **Names/formats byte-exact from Python**: verb strings, event kinds, error
+  reason strings, dist strings (`"d100"`, `"3d6"`, `"chance(50)"`, `"pick(17)"`),
+  event/log/snapshot shapes, enum member strings — all parity-visible.
+- **Fixtures are oracle truth**: never regenerate or edit a fixture to make a
+  test pass; debug the GDScript instead. Generate fixtures only with the
+  Python 3.12 venv (never system 3.14). All fixture comparisons coerce parsed
+  numbers to `int` (Godot JSON parser types every number as float).
+- **Golden anchor**: `golden/hashes.json` is fixed — never regenerate or edit.
+  The four campaigns + `advanced_training` must reproduce these exact hashes
+  (T27 gate).
+- **Content pack**: `godot/content/` is the single canonical copy (shared with
+  the Python oracle — `cradle-content-check` + `pytest` must stay green; the
+  Python suite is the oracle, never break it in this plan). Never modify
+  content files.
+- **Python semantics**: use `PyCompat.py_div` / `py_floor_div` /
+  `banker_round` / `cmp_tuples` / `parse_dice` / `bit_length` for Python
+  arithmetic behavior; raw int `/` in `godot/sim/` is a defect (audit test).
+- **Version headers**: new code/data files carry
+  `# Version: 0.2.0 | 2026-12-31` (bump date per change; data JSON files carry
+  no header unless the existing file does).
+- **Branch naming**: per-task branches are flat — `godot-parity-t<N>` (slashed
+  `godot-parity/tN` hits a git D/F conflict with branch `godot-parity`).
+- **Worktree staging**: nested worktrees inside the feature worktree are
+  ignored via `/home/daniel/projects/wrath/.git/info/exclude` line
+  `/t[0-9]*/` — never `git add -A` from the feature worktree; use targeted
+  staging (T2 implementer caught this).
+- **Commit messages**: short imperative one-liners, like existing history.
+- **Report conventions** (every implementer report):
+  - filtered run must show a **nonzero file count** (zero-file run exits 0
+    green — silent no-op);
+  - must **attest zero `SCRIPT ERROR` lines** in test output (runtime errors
+    inside test methods do NOT fail the run — and a compile-failed preload
+    yields vacuous green plus SCRIPT ERROR lines);
+  - expectations reason on `failures` + exit code only (`passed` counts
+    executed methods, even failing ones).
+  - every new unit needs TDD evidence: RED (command + failing output + why
+    expected) and GREEN (command + passing output).
+- **Determinism discipline**: a single `Rng` per engine; handlers call
+  `e.rng.*` in the exact same order as Python; `dispatch` clones state first
+  (`s.duplicate(true)`), checkpoints RNG, validates envelope, runs handler,
+  restores clone + RNG on rejection, otherwise stamps events, updates
+  `menu_id`/phase, appends bounded event log (512).
+- **Content ordering matters**: Dictionary insertion order from the loader
+  feeds shops/ending rewards; never re-sort registry lists.
+- **Glossary of scope names**: T10 adds `godot/sim/state.gd`,
+  `commands.gd`, `engine.gd`, `directors/.gitkeep`, `tests/test_contracts_gd.gd`;
+  see plan for exact interfaces.
+
+---
+
+## 6. Carry-notes for the remaining tasks (T10 → T28)
+
+Read the plan's task text for each; these are additions from earlier reviews:
+
+- **T10 (engine core) — fresh implementer**: TWO rulings were in the stalled
+  dispatch (keep them):
+  1. **`build_engine` placeholder sinks**: `SaveIO`/`Persistence` don't exist
+     until T11, so `CradleEngine.build_engine(seed, home)` wires the full chain
+     (Paths → ContentLoad.load_all + lint → Rng(seed) → State.new_game
+     placeholder phase boot) but with placeholder **in-memory sink Callables**
+     + `# TODO(T11): replace with SaveIO-backed sinks` marker. T11 swaps them.
+  2. The **purity scan** `Engine.` pattern must boundary-match so it does not
+     false-positive on `CradleEngine.` prefixes (use boundary-aware regex /
+     document exceptions). Verify the scan passes on all existing `godot/sim/`
+     files plus the three new ones.
+  Also: dispatchers scan `res://sim/directors/*.gd`, each director has
+  `const DIRECTOR_NAME := "<module>"`; missing module → `runtime_module_not_ported`
+  error record. T4 review minor: `contentaudit.gd:66-134` freezes the 67-verb
+  vocabulary as a const — reconcile/import from `commands.gd` when T10 lands
+  (or record as accepted debt with the const pointer).
+- **T11 (persistence/saveio)**: swap T10's placeholder sinks for real
+  SaveIO-backed Callables; full `validate(doc, regs)` from `persistence.py`
+  belongs here; `schema_version: Literal[1]` unowned const; Python-save
+  loadability fixture + save-format byte parity; int-key stringification at
+  JSON boundary; atomic writes (`.tmp` + rename); filename regex guards.
+- **T12 (journey/sim_cli/parity driver/CI)**: `sim_cli` event-stream hash must
+  **zero SAVE_WRITTEN payloads** before hashing (`simcli.py:41-45`); add
+  `tools/parity.py` comparing Python vs Godot event streams line-by-line over
+  `golden/parity/*.txt`; extend `.github/workflows/verify.yml` with Python
+  3.12 + Godot for the parity step; `godot/tests/harness/journey.gd` ports
+  `tests/harness.py`.
+- **T13–T26 (director wave)**: each task ships a `golden/parity/NN_*.txt`
+  script gated by `python tools/parity.py`; each director with
+  `const DIRECTOR_NAME := "<module>"` and handler names after the table's
+  `module.function`. Notes:
+  - **T13 creation**: `core.session_new` calls `creation.starter_six`; T13 makes
+    `session.new` work. Port `creation.py` (153 LOC).
+  - **T14 roster** (67 LOC), **T15 training** (168; scoped to unfunded branches
+    — funded cases live in T16's parity script), **T16 credit** (49; OQ-9
+    shares, BR-7 ceilings, $6,000→$999 exemplar), **T17 body** (93; pure
+    library, `godot/sim/body.gd`, no verbs), **T18 timekeep** (26;
+    `godot/sim/timekeep.gd` library) + **infirmary** (17), **T19 outfitter**
+    (278; 12/page stock, kit ≤9, BR-9 prereqs), **T20 trail** (179) +
+    **encounters** (133), **T21 combat** (389; hardest: tactics/fallbacks,
+    banker_round pos_mod, body-area ballistics, statuses, morale handoff,
+    spoils; **bridge `parse_dice`'s `["ERR", spec]` sentinel vs Python's
+    `else 1` fallback at combat.py:120**, and pin `parse_dice`
+    error/anchoring tests here (T5 minor)), **T22 feats** (291; effect router
+    — Strategy pattern; BR-37 passive/active counters; MP economy), **T23
+    sites** (275; progressive maps, LOS), **T24 scripts** (489; site DSL
+    interpreter + ~20 special-prompt scenes), **T25 quests** (94; Filmon
+    spine, infamy tiers, gates, endings), **T26 tribunal** (46; OQ-11).
+  - Wave parallelism: T16‖T17 (wave 12), T18‖T19 (wave 13) — file-disjoint.
+  - Every task: read the Python source fully, port line-by-line, exact RNG
+    draw order, exact strings/messages via text registries.
+- **T27 (golden gate)**: replay `golden/golden_good.txt`, `golden_evil.txt`,
+  `golden_tribunal.txt`, `golden_site_reset.txt` ×3 + `golden/advanced_training.txt`
+  once, asserting `rng.replay_hash()` AND the event-stream hash equal
+  `golden/hashes.json` values (read the file for keys); port
+  `tests/properties/test_economy.py`; audits: event-payload types
+  (ASCII str/int/bool/list/dict only), verb-table equality vs Python, purity
+  scan; **performance budget**: advanced_training replay ≤ 5 min headless on
+  CI runner (measure and record; escalate if exceeded). A hash mismatch:
+  bisect with parity driver, diff the director against Python.
+- **T28 (closeout)**: update `docs/verification_audit.md` with measured
+  evidence, check off spec §9 phase gates, write `PLAN2_README.md` describing
+  the as-built engine surface for Plan 2's author.
+- **Deferred minors list** (for the final whole-branch review triage):
+  - T1: CI `godot-verify` lacks `timeout-minutes:`; runtime errors in tests
+    count as passed (structural).
+  - T3: unknown-group error selection order (multi-bad-file pack, theoretical);
+    `check()` ANCHOR_CHECKS hardcode is a Plan-2 concern; `check()` stdout
+    lines non-silent by design.
+  - T5: `bit_length(INT64_MIN)` wraps; `banker_round` wraps |x|≥2^63;
+    parse_dice error-path tests (pin in T21).
+  - T6: multi-word-key seeding (seed ≥ 2^32) fixture-uncovered (JSON int64);
+    asserts doc-only in release.
+  - T7: release-build bad-arg residues diverge (assert-inert);
+    `test_bad_draw_does_not_advance` vacuous on debug builds; both coercion
+    paths covered.
+  - T8: stale `del_not_escaped` name/comment in `tools/gen_json_fixtures.py`
+    contradicts pinned 0x7f→`\u007f`; float/astral push_error paths
+    probe-verified only.
+  - T9: `types.gd:20-24` comment overclaim; `events.gd:66` stamp non-dict
+    degradation; `schema_version` Literal unowned (T11).
+  - T4: `.get(..., [])` vacuous-pass on missing iterable fields
+    (out-of-envelope); duplicate header violations in collect-all; 11/15
+    families lack seeded corruptions; **VERBS const must reconcile with
+    commands.gd after T10**.
+- **Answers already given (do not re-derive)**:
+  - `godot/sim/mt19937.gd` as committed is authoritative over the plan text.
+  - Content loader uses `JSON.parse()` instance method (not `parse_string`) so
+    a malformed file doesn't print an engine ERROR line; `ContentLoad.check()`
+    returns bool + prints Python's summary line.
+  - `ContentLoad.load_all` returns keys `"<group>/<filename>"` with full parsed
+    doc values; ordering = group order (registries, world, scripts, text,
+    presentation) then path-sorted, with `world/scripts/**` mapped to scripts
+    group (see `contentload.gd` `_group_of`).
+  - Fixture generators must be given Python 3.12 (`uv` venv .venv).
+
+---
+
+## 7. Scope boundaries
+
+- **Do NOT** write Plan 2 / Plan 3 work yet (presentation, autoloads, scenes,
+  exports, Python removal). Plan 1 ends at T28.
+- Do not push or merge to `main` without authorization; PR handling is the
+  operator's call.
+- If a parity mismatch cannot be resolved by faithful porting (i.e., Python
+  depends on something genuinely un-portable), STOP and record it as a ruling
+  for the operator — do not paper over it.
+- The Python suite (693 tests) is the oracle and must stay green through all
+  Plan-1 work. Content files never modified. `golden/hashes.json` never
+  edited.
+
+---
+
+## 8. After Plan 1 (for planning Plan 2 later)
+
+Spec §9: phases 4–5 (presentation & platform) then 6 (Python removal).
+Plan 2's author must build on:
+- the sim surface (autoload `Content` + `Game` wrapping `CradleEngine` state,
+  signals, etc. — spec §4.3–4.4/§6);
+- isometric TileMapLayer presentation, entity views, sprite registry extension
+  of `symbols.json` (ADR-1/ADR-P4/P5), UI panels + `MenuController`
+  (descriptors from `menus.json` produce identical command dicts), pacing,
+  demo replay, `--smoke`/`--screenshot` CLI via `OS.get_cmdline_args`;
+- plan 2 must also pick the CC0 asset pack (Kenney candidate) and document it
+  in `godot/assets/ASSETS.md`;
+- `contentaudit.gd`'s `check()` ANCHOR_CHECKS hardcode (T3 minor) is Plan 2's
+  concern;
+- Linux-first packaging (export presets committed; Linux gated in CI).
+
+---
+
+## 9. Quick checklist for the next agent
+
+1. `git checkout godot-parity` (or fetch PR branch), confirm `git log -1`
+   equals the PR's latest.
+2. Run the Godot suite: expect `8 files, 45 passed, 0 failures`.
+3. (Optional) run the Python oracle: `.venv/bin/cradle-content-check` +
+   `.venv/bin/python -m pytest -q` → 693 passed.
+4. Dispatch a **fresh** implementer for **Task 10** (§6-T10 carry-notes;
+   brief from plan §"Task 10", §5 constraints, §3 environment).
+5. Proceed T11 → T12 → T13… → T27 → T28 per §1 wave table, following §4
+   methodology and §5 conventions.
+6. When T27+T28 close: record evidence, then write Plan 2 with
+   `writing-plans` and continue.
