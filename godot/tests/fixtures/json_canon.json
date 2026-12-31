@@ -184,9 +184,9 @@
     },
     {
       "name": "control_chars",
-      "payload": "\u0000\u0001\u001f\r\b\f",
-      "expect": "\"\\u0000\\u0001\\u001f\\r\\b\\f\"",
-      "expect_sha256": "d5d80ba786fc4a2802b128033e2fe49a6fcf92af71f352f81d815b88c38db4b7"
+      "payload": "\u0001\u001f\r\b\f",
+      "expect": "\"\\u0001\\u001f\\r\\b\\f\"",
+      "expect_sha256": "30dcaface99ce03db86be772172805a6891706b136b090f2aee5bc3e07577a36"
     },
     {
       "name": "del_not_escaped",

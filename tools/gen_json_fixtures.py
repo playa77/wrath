@@ -108,8 +108,11 @@ CASES = [
     {"name": "consecutive_newlines_tabs", "payload": "\n\n\n\t\t"},
     {
         "name": "control_chars",
-        # \r \b \f take Python's short escapes; 0x00, 0x01, 0x1f take \u00xx.
-        "payload": "\x00\x01\x1f\r\b\f",
+        # \r \b \f take Python's short escapes; 0x01, 0x1f take \u00xx.
+        # (0x00 is untestable here: Godot's JSON parser replaces a decoded
+        # NUL with U+FFFD, so it cannot survive the fixture transport. The
+        # \u00xx code path stays covered by 0x01 and 0x1f.)
+        "payload": "\x01\x1f\r\b\f",
     },
     {
         "name": "del_not_escaped",
