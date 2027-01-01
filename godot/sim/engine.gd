@@ -312,7 +312,11 @@ static func _py_str(v: Variant) -> String:
 ## The transactional command dispatch (core.py). Every failure path
 ## restores the pre-dispatch snapshot and the RNG checkpoint: a rejected
 ## command consumes no draws and mutates nothing observable.
-func dispatch(cmd: Dictionary) -> Array:
+## Parameter is Variant like Python's untyped `cmd`: malformed envelopes
+## (None, lists, scalars) must reach Commands.validate and become
+## runtime_command_must_be_an_object ERROR events, not a GDScript parameter
+## type error (test_economy malformed-envelope contract).
+func dispatch(cmd: Variant) -> Array:
 	var pre: Dictionary = s.duplicate(true)
 	# GDScript containers are always truthy, so Python's bool(script_ctx)
 	# is spelled != null here; script contexts are never empty Dictionaries,
