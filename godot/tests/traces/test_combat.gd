@@ -1284,8 +1284,8 @@ func test_defeat_tribunal_lock_and_locked_delegation_contracts() -> void:
 	)
 	Paths.remove_tree(home)
 
-	# Non-empty on_win delegates scripts.execute (T24) after clearing combat;
-	# direct internal handler call (no production set carries on_win yet).
+	# Non-empty on_win delegates scripts.execute (T24 live) after clearing
+	# combat; direct internal handler call (no production set carries on_win).
 	var pair2 := _fresh("on_win")
 	var j2 = pair2[0]
 	var home2: String = pair2[1]
@@ -1299,13 +1299,15 @@ func test_defeat_tribunal_lock_and_locked_delegation_contracts() -> void:
 	var out2: Variant = j2.e.call_director(
 		"combat", "aftermath", {"kind": "victory"},
 	)
-	t.is_true(_is_err(out2), "on_win scripts delegation error record")
-	t.eq(
-		_err_reason(out2), "runtime_module_not_ported",
-		"on_win scripts reason",
-	)
+	t.is_true(typeof(out2) == TYPE_ARRAY, "on_win scripts executes live")
+	if typeof(out2) == TYPE_ARRAY:
+		t.eq((out2 as Array).size(), 2, "on_win victory emits COMBAT + MENU")
+		t.eq(_ev(out2, 0).get("kind", ""), "COMBAT", "on_win victory COMBAT first")
+		t.eq(_ev_data(out2, 0).get("outcome", ""), "victory", "on_win victory outcome")
+		t.eq(_ev_data(out2, 1).get("menu_id", ""), "trail", "on_win victory trail menu")
 	t.is_null(j2.e.s["combat"], "on_win clears combat before scripts")
 	t.eq(j2.e.s["phase"], "trail", "on_win phase trail before scripts")
+	t.eq(j2.e.s["flags"].get("x", false), true, "on_win set_flag executed")
 	Paths.remove_tree(home2)
 
 	# Caster encounters reach counter_passive via foe_attack; live since T22.
