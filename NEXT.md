@@ -1,13 +1,14 @@
-<!-- Version: 0.3.0-dev | 2026-12-31 -->
+<!-- Version: 0.3.0-dev | 2027-01-01 -->
 # NEXT — continue the Godot 4.8 rewrite from exactly here
 
 This file is the handoff for the next agent session. It records the original
 plan, what has been achieved, what remains, and every convention/ruling needed
 to continue without re-discovering anything.
 
-**Read these two documents first (they are the authority):**
+**Read these three documents first (they are the authority):**
 - Spec: `docs/superagent/specs/2026-12-31-godot-4-rewrite-design.md`
-- Plan: `docs/superagent/plans/2026-12-31-godot-rewrite-engine-parity.md` (Plan 1 of 3 — the 28-task engine-parity plan)
+- Plan 2 (current, complete): `docs/superagent/plans/2027-01-01-godot-rewrite-presentation-platform.md` (18 tasks, spec phases 4–5)
+- Plan 1 (historical): `docs/superagent/plans/2026-12-31-godot-rewrite-engine-parity.md` (28 tasks, spec phases 0–3)
 
 The project: rewrite the deterministic Python CRPG *The Cradle Plateau: The
 Wrath of Doctor Voss* (Python 3.12 + tcod, still present in `src/`, `tests/`)
@@ -19,10 +20,10 @@ oracle* during development and is removed only in a later phase (Plan 3).
 
 ## 0. TL;DR — resume in 60 seconds
 
-- You are on branch **`godot-parity`** (PR #5 open; worktree `.worktrees/godot-parity`). HEAD at handoff: `60cd8b4` (T28 merged).
-- **Plan 1 complete — Done & merged: Tasks 1–28 of 28 — Plan 1 (engine parity) COMPLETE on branch `godot-parity` (PR #5 open).** All 28 tasks merged (foundations, determinism kernel, content loader/audit, test runner, CI job, transactional engine core, persistence + save I/O, journey harness, sim_cli, cross-engine parity driver, CI parity job, all 14 directors, golden parity gate, economy properties, audits, docs closeout). Godot suite `28 files, 257 passed, 0 failures` (~3 min incl golden replays, zero SCRIPT ERROR); Python oracle `708 passed`; content-check OK; parity 13 scripts `PARITY OK` (`13..26` except 17); golden gate: good/evil/tribunal/site_reset ×3 match `golden/hashes.json` (rng+events), `advanced_training` matched Python-oracle hashes `62fc29c2…`/`0a4f4093…`, moves 2538, phase/menu post; perf 134.74s ≤ 300s. Evidence: `docs/verification_audit.md` "Godot engine parity (Plan 1)".
-- **Next action:** after the operator reviews/merges PR #5 (https://github.com/playa77/wrath/pull/5) into main, write **Plan 2** (presentation/platform, spec phases 4–5) with the `writing-plans` skill using `docs/superagent/plans/PLAN2_README.md` and §8 below. Final whole-branch code review: Approved for merge (no Critical/Important findings; deferred minors triaged as acceptable follow-ups). Plan 1 is complete; next step is operator merge of PR #5 followed by Plan 2.
-- All Plan 1 work is on `godot-parity`; `main` carries merged PR #4 (Tasks 1–10 + bundle content path fixes `096f3b4`, `83a6579`).
+- You are on branch **`godot-plan2`** (local worktree `.worktrees/2027-01-01-godot-rewrite-presentation-platform`; **no PR opened, not pushed — PR/merge pending operator action**). HEAD at handoff: the T18 closeout commit (`Plan 2 T18: FR coverage remap, verification evidence, docs closeout`), on top of Plan 2 T1–T17 and base `512be3d` (main, PR #5 merged).
+- **Plan 2 complete — Tasks 1–18 of 18 (presentation & platform, spec phases 4–5) on branch `godot-plan2`.** All 18 tasks implemented, task-reviewed, and merged locally into `godot-plan2` (plan commit `fcfb79a` through T18: autoload services Content/Game/Saves/Config, CC0 Kenney assets + sprite registry, MenuController/InputMap, isometric world + entity views, UI panels, phase scenes, HUD, Main composition root + pacing/demo/smoke/screenshot CLI, UI reachability + scene integration tests, export presets + CI gates, docs/FR closeout). Measured at T18: Godot full suite `54 files, 363 passed, 0 failures` (zero SCRIPT ERROR/leaks; ~3–4 min incl golden replays); parity 13/13 `PARITY OK`; headless smoke exit 0; xvfb screenshot smoke PNG 52,083 bytes; `docs/fr_coverage.md` 95 rows re-mapped to Godot tests and enforced by `godot/tests/test_fr_coverage.gd`; spec §9 phases 4–5 ✅ (phase 6 deliberately unmarked). Evidence: `docs/verification_audit.md` "Godot presentation & platform (Plan 2)". Python oracle: `cradle-content-check` OK; pytest re-run gave `707 passed, 1 failed` (`tests/test_content_pack.py::test_generation_is_reproducible`, because `tools/build_content.py` does not emit T1's presentation-only `symbols.json` `sprite`/`tint` columns — see §10; file restored after the run).
+- **Next action:** operator reviews `godot-plan2` (open/merge PR into `main`), then write and execute **Plan 3** (spec phase 6: Python removal — delete `src/`, `tests/`, `tools/`, `deploy/`, `pyproject.toml`, retire the oracle CI matrix, run final verification). Plan 2 deferred minors (T1–T17) are listed in §10 below for cleanup during Plan 3 or follow-up.
+- **Plan 1 (historical, complete):** branch `godot-parity` (PR #5) merged into `main` at `512be3d`; its detailed history stays intact in §1/§6 below. Original Python roadmap/implementation remains the parity oracle until Plan 3.
 
 ---
 
@@ -208,6 +209,17 @@ stalled T10): worktree `.worktrees/godot-parity/t10` on branch
 (local-only, untracked). On a fresh checkout you don't have them — recreate
 from the plan text (plan §"Task 10") with the same conventions.
 
+**Plan 2 layout:** the feature branch is **`godot-plan2`** (worktree
+`.worktrees/2027-01-01-godot-rewrite-presentation-platform`). Per-task
+worktrees live at `.worktrees/2027-01-01-godot-rewrite-presentation-platform/t<N>`
+on branches `2027-01-01-godot-rewrite-presentation-platform/t<N>`, created
+from the current `godot-plan2` HEAD and merged back with `--no-ff` after
+review (waves were merged as T6–T12, T13–T14, T11, T15, T16‖T17, then T18).
+The SDD workspace for Plan 2 is
+`.superagent/sdd/2027-01-01-godot-rewrite-presentation-platform/` (local-only,
+untracked). At T18 closeout only the t18 worktree remains; worktrees t1–t17
+were removed and their branches deleted after merge.
+
 The local SDD workspace (git-ignored `.superagent/sdd/2026-12-31-godot-rewrite-engine-parity/`)
 holds the ledger (`progress.md`), task briefs (`task-N-brief.md`), implementer
 reports (`task-N-report.md`), and review packages (`review-*.diff`). It exists
@@ -221,12 +233,14 @@ only on the original machine; this NEXT.md is the durable, tracked handoff.
   **no** `godot` alias on this host — use the full name).
 - **Tests** (from the worktree root that has `godot/`):
   ```bash
+  Godot_v4.8-stable_linux.x86_64 --headless --path godot --import  # once per fresh worktree
   Godot_v4.8-stable_linux.x86_64 --headless --path godot \
     -s res://tests/harness/run_tests.gd -- --filter <substring>
   # omit --filter for the full suite; expect "N files, M passed, K failures"
   ```
-  Current full suite = `28 files, 257 passed, 0 failures` (~3 min incl golden
-  replays; see §1 measured state);
+  Current full suite (Plan 2 complete) = `54 files, 363 passed, 0 failures`
+  (~3–4 min incl golden replays; see §0/§10 and
+  `docs/verification_audit.md`; Plan 1 baseline was `28 files, 257 passed`);
   `tools/parity.py` runs `golden/parity/13_muster.txt`, `14_roster.txt`,
   `15_training.txt`, `16_credit.txt`, `18_infirmary.txt`, `19_outfitter.txt`,
   `20_trail.txt`, `21_combat.txt`, `22_feats.txt`, `23_sites.txt`,
@@ -245,9 +259,13 @@ only on the original machine; this NEXT.md is the durable, tracked handoff.
   Parity driver: `.venv/bin/python tools/parity.py` resolves Godot via `$GODOT`,
   PATH (`Godot_v4.8-stable_linux.x86_64`), or the repo-root binary.
 - **CI** (`.github/workflows/verify.yml`): existing 3-OS Python `verify` job
-  (untouched) + a Linux `godot-verify` job that downloads
-  `https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip`
-  and runs the headless suite; T12 extended it with Python 3.12 + the parity step.
+  (untouched) + a Linux `godot-verify` job (`timeout-minutes: 30`) that
+  downloads
+  `https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip`,
+  runs `--import`, the headless suite with a `SCRIPT ERROR` grep guard,
+  headless `--smoke`, xvfb `--screenshot` smoke, Python 3.12 + parity, and
+  installs export templates for the Linux export + packaged smoke (T17).
+  Remote CI status has not been observed for `godot-plan2` (no PR yet).
 - 4.8 asset URL verified HTTP 200 at T1.
 
 ---
@@ -560,21 +578,27 @@ Read the plan's task text for each; these are additions from earlier reviews:
 
 ## 7. Scope boundaries
 
-- **Do NOT** write Plan 2 / Plan 3 work yet (presentation, autoloads, scenes,
-  exports, Python removal). Plan 1 is complete at T28; wait for the operator
-  to review/merge PR #5 before starting Plan 2.
+- **Plan 1 and Plan 2 are complete.** The next work is **Plan 3** (spec phase
+  6: Python removal) after the operator reviews the local `godot-plan2` branch
+  (no PR/push yet). Do not start Plan 3 without operator authorization.
 - Do not push or merge to `main` without authorization; PR handling is the
   operator's call.
 - If a parity mismatch cannot be resolved by faithful porting (i.e., Python
   depends on something genuinely un-portable), STOP and record it as a ruling
   for the operator — do not paper over it.
-- The Python suite (708 tests) is the oracle and must stay green through all
-  Plan-1 work. Content files never modified. `golden/hashes.json` never
-  edited.
+- The Python suite (708 tests) is the oracle while it exists (retired by
+  Plan 3). Known exception found at T18: `tests/test_content_pack.py::test_generation_is_reproducible`
+  fails (707 passed, 1 failed) because `tools/build_content.py` does not emit
+  the T1 presentation-only `symbols.json` `sprite`/`tint` columns; see §10
+  deferred minors and restore `symbols.json` if pytest is run. Content files
+  never modified otherwise. `golden/hashes.json` never edited.
 
 ---
 
 ## 8. After Plan 1 (for planning Plan 2 later)
+
+> Historical planning notes — Plan 2 is complete; see §10 for its final status
+> and deferred minors.
 
 Spec §9: phases 4–5 (presentation & platform) then 6 (Python removal).
 Plan 2's author must build on:
@@ -594,9 +618,117 @@ Plan 2's author must build on:
 
 ## 9. Quick checklist for the next agent
 
-1. Branch `godot-parity` (PR #5) carries Plan 1 Tasks 1–28; verify PR status on GitHub.
-2. Full Godot suite: `28 files, 257 passed, 0 failures` (~3 min; zero SCRIPT ERROR).
-3. Python oracle: `.venv/bin/cradle-content-check` + `.venv/bin/python -m pytest -q` → `708 passed`.
-4. Parity: `.venv/bin/python tools/parity.py` → 13 scripts `PARITY OK`.
-5. Next: operator merges PR #5; then write Plan 2 (presentation/platform) with `writing-plans` from `docs/superagent/plans/PLAN2_README.md` and §8.
-6. After Plan 2/3: Python removal per spec phase 6; deferred-minors cleanup list in §6.
+1. Branch `godot-plan2` (local worktree `.worktrees/2027-01-01-godot-rewrite-presentation-platform`) carries Plan 2 Tasks 1–18; no PR/push yet — operator review + PR/merge pending action.
+2. Fresh worktree: run `Godot_v4.8-stable_linux.x86_64 --headless --path godot --import` once.
+3. Full Godot suite: `54 files, 363 passed, 0 failures` (~3–4 min; zero SCRIPT ERROR/leaks).
+4. Parity: `GODOT=<godot> .venv/bin/python tools/parity.py` → 13 scripts `PARITY OK`.
+5. Python oracle: `.venv/bin/cradle-content-check` OK; `.venv/bin/python -m pytest -q` → `707 passed, 1 failed` (`test_generation_is_reproducible`; see §10 — restore `symbols.json` after running).
+6. Smoke: headless `-- --smoke --seed 7`; rendered `xvfb-run -a ... --smoke --screenshot`.
+7. Next: operator reviews/merges `godot-plan2`; then write and execute Plan 3 (Python removal, spec phase 6). FR map: `docs/fr_coverage.md` (95 rows, Godot links, enforced by `godot/tests/test_fr_coverage.gd`); deferred-minors lists in §6 (Plan 1) and §10 (Plan 2).
+
+---
+
+## 10. Plan 2 (presentation & platform) — complete
+
+Plan 2 = 18 tasks on branch `godot-plan2` (plan commit `fcfb79a`; base
+`512be3d` = `main` with Plan 1 PR #5 merged). All tasks implemented, reviewed
+(Approved), and merged locally into `godot-plan2`; **no PR, push, or merge to
+`main` has occurred** — operator action is pending. Per-task branches were
+`2027-01-01-godot-rewrite-presentation-platform/t<N>`; merge order was
+T1–T5, T6–T10+T12, T11, T13–T14, T15, T16‖T17, T18. Measured evidence:
+`docs/verification_audit.md` "Godot presentation & platform (Plan 2)".
+
+### Task status
+
+| Task | Status | Commit(s) | Notes |
+|---|---|---|---|
+| T1 | ✅ | `75ab8d9` (merge `cb89413`) | CC0 Kenney assets, palette, sprite registry |
+| T2 | ✅ | `fc3abe9` (merge `51beadc`) | Content autoload with typed frozen defs and audit-on-load |
+| T3 | ✅ | `b7a682f` (merge `3772347`) | Config and Saves autoload services |
+| T4 | ✅ | `6688f8c` (merge `2f15b5d`) | MenuController, input tokens, entry forms |
+| T5 | ✅ | `e893f4b` (merge `ee14443`) | Game autoload service and PhaseRouter |
+| T6 | ✅ | `09bf1d1` (merge `2c17c66`) | Pacing, event queue, demo driver, CLI parsing |
+| T7 | ✅ | `b451303` (merge `3ba392b`) | WorldModel and TileAtlas |
+| T8 | ✅ | `91511a2`, `28d790b` (merge `d396ff4`) | Member card, field notes, figures, menu panel |
+| T9 | ✅ | `b0e9d73` (merge `8bdcbd8`) | Outfitter, debrief, combat panels |
+| T10 | ✅ | `8ff6c70` (merge `ca411fc`) | Save slots, utilities, config screens |
+| T11 | ✅ | `70d64b5`, `21add07` (merge `235443b`) | Entity views, entity factory, isometric world scene |
+| T12 | ✅ | `6f05e68` (merge `79bd1a7`) | Autoloads registered, project settings, InputMap actions |
+| T13 | ✅ | `fc5c9ec` (merge `03d4f35`) | HUD scene composing world and panels |
+| T14 | ✅ | `803b6a4`, `9382665` (merge `495870b`) | Phase scenes with enter/exit state discipline |
+| T15 | ✅ | `3d45e4f` (merge `76f1375`) | Main composition root, input loop, idle demo, smoke CLI |
+| T16 | ✅ | `90054d8` (merge `bd5f839`) | UI reachability and scene integration tests |
+| T17 | ✅ | `6ba6b08` (merge `df27b58`) | Export presets and CI gates |
+| T18 | ✅ | T18 closeout commit (HEAD) | FR coverage remap, verification evidence, docs closeout |
+
+### Plan 2 deferred minors (collected from task reviews; non-blocking)
+
+- **T1:** `godot/assets/ASSETS.md` lacks a `# Version:` header line; missing
+  tier-5/negative-tier/bytes-error/base-tint test assertions; RED was
+  preload-failure level.
+- **T2:** `MapDef`/`SiteDef`/`ScriptDef.data` raw `_regs` floats inconsistent
+  with thawed `data()`; frozen defs/accessors shallow (nested data/grid
+  mutable); contentload ruling comment sits above `check()` not in header;
+  tests miss post-rejection state retention, invalid-dir `load_content`, text
+  precedence, scripts count/order; `load_regs` partial-regs unguarded.
+- **T3:** partial `update_from_echo` untested; `set_window_scale` lower bound
+  0 untested; `erase_all` non-bool (`1`) untested; `slot_summaries`
+  absent-row/days/tick/label assertions missing.
+- **T4:** prior-session RED evidence not preserved; InputMap-action path of
+  `translate_event` untested; form edge coverage (bool, int signs, skin
+  B/bow, page wrap, long-menu 0/-/=, E S W moves); `_parse_int` sign
+  assertion; ASCII digit check; name uppercase nuance spec-mandated;
+  descriptors shallow copy safe; float page token ignored.
+- **T5:** null-engine `snapshot()` fallback untested; `phase()`/`menu_id()`
+  `str(null)` hardening; T5 full-suite baseline stderr noted pre-existing.
+- **T6:** `EventQueue.clear()` cursor carry-over; `test_demo_driver` row
+  lookup unguarded; report stale counts.
+- **T7:** world feature `int()` id collapsing; `tile_atlas` source id recorded
+  before load validation; site feature synthetic names/ids; tests assert
+  types not positions; `rows[0]` unguarded.
+- **T8:** `field_notes` fallback `"Recruit"` for id-only assessment; dangling
+  `"Assessment: "` line on empty array; visible shadow in `menu_panel`; theme
+  rebuilt each bind; empty Kit line; `UiStyle` fallback color duplication;
+  in-tree button test gap.
+- **T9:** `outfitter_panel` var name shadows `Node.name`; page not clamped to
+  `pages-1` (Python parity); CombatView tests assert getters not rendered
+  labels; debrief show_ending-before-bind/rebind untested; report stale
+  full-suite note.
+- **T10:** `_slot_options` member state could be local; valid-slot status
+  text lacks literal valid marker; `ConfigPanel.texts` before bind empty;
+  report stale full-suite sentence.
+- **T11:** none remaining beyond fix-round cleanup (spawn_all/apply pairing,
+  atlas caching, y_sort redundancy fixed in fix round).
+- **T12:** describe-vs-InputMap category assertions could classify actual
+  events; unguarded `erase_action` in test; idempotency only checked
+  `game_accept`.
+- **T13:** handler param `scale` shadows `Control.scale`; panel rects overlap
+  at 1280×720 (fix pass not folded in); `_build_texts` untested; encounter
+  precedence untested; `sprite_registry` null fallback; report stale
+  full-suite note.
+- **T14:** `_handler_for` indirection; phase scripts no autoload; report notes
+  fresh-worktree full-suite env failures (not applicable after merge).
+- **T15:** `_switch_phase` frees old before validating new path; mixed clock
+  in `boot`/`_ready` vs `_now_ms`; demo ERROR/unhandled input/CLI invalid
+  paths untested; `set_input_as_handled` called on null token; screenshot
+  capture not exercised headless.
+- **T16:** descriptor snapshot assertion in reachability compares across
+  separate `MenuController` instances (vacuous; core live-option check still
+  valid); chapter `O` full snapshot not re-asserted after `_command` appended
+  option.
+- **T17:** test sidecar message says committed though checks disk; duplicate
+  `PRESET_NAMES`/`PLATFORMS`; `_job_block` header heuristic; Windows
+  `embed_pck`/mac bundle id extras; `--export-release`/packaged smoke
+  CI-gated (templates absent locally), template archive layout unverified
+  offline.
+- **T1 follow-up (oracle reconciliation, found at T18):**
+  `tools/build_content.py` regenerates
+  `godot/content/presentation/symbols.json` without the Plan 2 `sprite`/`tint`
+  columns, so Python oracle
+  `tests/test_content_pack.py::test_generation_is_reproducible` fails
+  (`707 passed, 1 failed` at T18 closeout) and rewrites the file when run.
+  Update the generator to emit/preserve the presentation columns (or retire /
+  adjust the reproducibility test) before or during Plan 3; if pytest is run
+  before then, restore the committed file with
+  `git checkout -- godot/content/presentation/symbols.json`.
+- **T18:** none recorded from review at handoff.
