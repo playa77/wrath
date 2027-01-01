@@ -130,9 +130,8 @@ func test_verify_workflow_gates() -> void:
 	var workflow := _workflow_text()
 	t.is_true(workflow != "", "verify.yml readable")
 	var godot_job := _job_block(workflow, "godot-verify")
-	var verify_job := _job_block(workflow, "verify")
 	t.is_true(godot_job != "", "godot-verify job present")
-	t.is_true(verify_job != "", "verify job present")
+	t.eq(_job_block(workflow, "verify"), "", "Python verify job removed")
 	t.is_true(
 		godot_job.contains("timeout-minutes: 30"),
 		"godot-verify has timeout-minutes: 30"
@@ -145,13 +144,20 @@ func test_verify_workflow_gates() -> void:
 		"--export-release",
 		"--smoke",
 		"linux_release.x86_64",
-		"tools/parity.py",
 	]:
 		t.is_true(godot_job.contains(token), "godot-verify contains %s" % token)
-	t.is_true(
-		verify_job.contains("pytest"),
-		"Python pytest step remains in the verify job"
-	)
+	for forbidden in [
+		"setup-python",
+		"pytest",
+		"pyinstaller",
+		"cradle-content-check",
+		"tools/parity.py",
+		"python -m pip",
+	]:
+		t.is_true(
+			not workflow.contains(forbidden),
+			"workflow has no Python/oracle token: %s" % forbidden
+		)
 
 
 # --- helpers -------------------------------------------------------------
