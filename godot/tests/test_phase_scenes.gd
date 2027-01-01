@@ -57,7 +57,7 @@ func test_phase_scenes_enter_connect_count_and_exit() -> void:
 			continue
 		t.is_true(scene is Node, key + " scene root is Node")
 		var spec: Array = EXPECTED_SPECS[key]
-		t.eq(_sorted(scene.signal_spec()), _sorted(spec), key + " signal_spec")
+		t.eq(scene.signal_spec(), spec, key + " signal_spec")
 		var game := FakeEmitter.new()
 		var hud := FakeEmitter.new()
 		t.is_true(not scene.active, key + " inactive before enter")
