@@ -1,11 +1,11 @@
-<!-- Version: 0.3.0-dev | 2027-01-01 -->
+<!-- Version: 0.3.0 | 2027-01-01 -->
 # FR traceability (95 entries)
 
-This maps each amended functional requirement to executable Godot test files
-(Plan 2 presentation/platform). The Python oracle tests remain in `tests/`
-until Plan 3 (Python removal). A link is a traceability reference, not an
-assertion of exhaustive branch coverage. See [verification audit](verification_audit.md)
-for measured gates and limits.
+This maps each amended functional requirement to executable Godot test files.
+All 95 rows link Godot tests; the Python oracle tests were removed in Plan 3.
+A link is a traceability reference, not an assertion of exhaustive branch
+coverage. See [verification audit](verification_audit.md) for measured gates
+and limits.
 
 | FR ID | Test evidence |
 |---|---|

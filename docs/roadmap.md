@@ -1,8 +1,9 @@
+<!-- Version: 0.3.0 | 2027-01-01 -->
 ## Godot 4 rewrite status
 
 The roadmap below is the **historical implementation roadmap of the original
 Python oracle implementation** (Python 3.12 + tcod); it was completed and is
-retained intact as the reference for parity. The Godot 4.8 rewrite is planned
+retained intact as the historical reference; the Python code was removed after parity. The Godot 4.8 rewrite is planned
 and executed separately through the design specification and its plans:
 
 - **Plan 1 — engine parity (complete):** spec phases 0–3; bit-exact engine
@@ -14,9 +15,10 @@ and executed separately through the design specification and its plans:
   and CI gates; FR map remapped to Godot tests in `docs/fr_coverage.md`;
   evidence in `docs/verification_audit.md`
   "Godot presentation & platform (Plan 2)".
-- **Plan 3 — Python removal (pending):** spec phase 6; remove `src/`,
-  `tests/`, `tools/`, `deploy/` and `pyproject.toml`, retire the oracle CI
-  matrix, and run the final verification pass.
+- **Plan 3 — Python removal (complete):** spec phase 6; removed the Python
+  oracle (`src/`, `tests/`, `tools/`, `deploy/`, `pyproject.toml`) and
+  cross-engine parity scripts; CI is Godot-only; version 0.3.0; evidence in
+  `docs/verification_audit.md` "Godot Python removal (Plan 3)".
 
 ---
 
