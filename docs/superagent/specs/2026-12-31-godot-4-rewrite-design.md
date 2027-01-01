@@ -130,15 +130,17 @@ Demo/attract replays `demo_script.json` through the normal dispatch path with in
 
 | Phase | Content | Gate |
 |---|---|---|
-| 0 | Godot scaffold, headless CI runner, test harness, content + golden relocation, loader with order parity, content-audit port | Loader order fixtures match oracle; audit green in Godot |
-| 1 | Determinism kernel: `Mt19937`, `PyJson`, sha256, `Rng` | RNG vector parity; synthetic event-stream hash parity |
-| 2 | Core sim: state, types, commands, events, errors, support, `Game` dispatch, persistence; `Journey` port | Short-journey event-stream parity vs oracle (line-diff clean) |
-| 3 | Domain directors in dependency order (creation → roster → training → credit → outfitter → infirmary → timekeep → trail → sites → scripts → encounters → combat → feats → body → quests → tribunal) | **All four golden campaigns ×3 + `advanced_training` reproduce `hashes.json` exactly** |
+| 0 | Godot scaffold, headless CI runner, test harness, content + golden relocation, loader with order parity, content-audit port | ✅ Loader order fixtures match oracle; audit green in Godot. Evidence: T1–T4 on `godot-parity` (`ebfb3cd`, `0133635`, `84bfbca`, `ead2b1a`); `test_contentload.gd` order fixture and `test_content_pack.gd` audit re-run 2027-01-01. |
+| 1 | Determinism kernel: `Mt19937`, `PyJson`, sha256, `Rng` | ✅ RNG vector parity; synthetic event-stream hash parity. Evidence: T5–T8 (`1cd38e6`, `569b7af`, `5c989c0`, `a2152d4`); `test_mt19937.gd`, `test_rng.gd`, `test_py_json.gd::test_event_stream_hash_matches_phase1_gate`. |
+| 2 | Core sim: state, types, commands, events, errors, support, `Game` dispatch, persistence; `Journey` port | ✅ Short-journey event-stream parity vs oracle (line-diff clean). Evidence: T9–T12 (`a2e6fb3`, `de5c5e0`, `a51f376`, `f243576`); `tools/parity.py` `PARITY OK` from `golden/parity/13_muster.txt` (T13 `7f403a1`) through 13/13 scripts at closeout. |
+| 3 | Domain directors in dependency order (creation → roster → training → credit → outfitter → infirmary → timekeep → trail → sites → scripts → encounters → combat → feats → body → quests → tribunal) | ✅ All four golden campaigns ×3 reproduce `golden/hashes.json` exactly (RNG + event-stream hashes, zero ERROR events); `advanced_training` has no `hashes.json` entry and matched the Python-oracle RNG/event hashes (moves 2538, phase/menu `post`). Evidence: T13–T27 merged through `bb481f7` (`cc43f6b`, `f0096d6`; `test_campaigns_gd.gd`); Godot suite 28 files/257 passed, Python oracle 708 passed, parity 13/13 — see `docs/verification_audit.md` "Godot engine parity (Plan 1)". |
 | 4 | Presentation: isometric world, entity views + sprite registry, UI panels, MenuController + InputMap, pacing, demo, smoke/screenshot | All 95 FRs reachable through the new UI; presentation tests green; screenshot smoke |
 | 5 | Platform & packaging: slots polish, backup/restore screens, config, Linux export gated in CI (Win/mac presets committed), docs rewrite (README, verification audit, roadmap) | CI green end-to-end; `fr_coverage.md` re-mapped |
 | 6 | Python removal (src/, tests/, tools/, deploy/, pyproject), oracle CI retired, final verification pass | Golden hashes unchanged after removal; packaged smoke green; version 0.3.0 |
 
 Phases 1–3 are strictly sequential (each builds on the last); phases 4 and 5 may overlap once phase 3's gate closes. Writing-plans decomposes these into tasks with per-task verification.
+
+Phases 0–3 gates closed on `godot-parity` (Plan 1, T1–T28); phases 4–6 remain future plans (Plan 2 presentation/platform, Plan 3 Python removal) and are deliberately unmarked.
 
 ## 10. ADR register (port decisions)
 
