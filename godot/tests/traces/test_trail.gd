@@ -25,11 +25,13 @@
 ##   world.sites, only populated after entering a site (T23).
 ## - accept_surrender success and morale_check dead-ratio branch: require
 ##   dead foes, covered by the combat director tests/parity (T21).
-## - trail.perform (feats T22) and trail.step dead-party judge (tribunal T26)
-##   propagate the runtime_module_not_ported error record through dispatch
-##   rollback; the cross-director arg contracts are locked here. Encounter
-##   combat delegations are live since Task 21: these tests assert the seed-7
-##   combat start / free-attack outcomes and RNG draw order.
+## - trail.perform is live since feats T22 (forwards args unchanged to
+##   feats.perform); dispatch maps its raw can_perform rejection through
+##   e.text and direct call_director calls return the raw error record.
+##   trail.step dead-party judge (tribunal T26) still propagates the
+##   runtime_module_not_ported error record through dispatch rollback.
+##   Encounter combat delegations are live since Task 21: these tests assert
+##   the seed-7 combat start / free-attack outcomes and RNG draw order.
 extends "res://tests/harness/base_test.gd"
 
 const Journey := preload("res://tests/harness/journey.gd")
@@ -801,18 +803,20 @@ func test_use_tonic_and_perform_delegation() -> void:
 		j, "trail.use_tonic", {"member": 1, "item": "folio_IV"},
 		"Read folios at a post.", "folio on trail",
 	)
-	# perform delegates the args dict unchanged to feats.perform (T22 lock).
+	# perform delegates the args dict unchanged to live feats.perform (T22):
+	# member 1 knows feat 5, not 58; dispatch maps the raw can_perform
+	# rejection through e.text, while direct call_director keeps the raw id.
 	_expect_error(
 		j, "trail.perform", {"member": 1, "feat": 58},
-		"runtime_module_not_ported", "trail.perform T22 delegation",
+		"Feat is not known.", "trail.perform T22 delegation",
 	)
 	var direct_perform: Variant = e.call_director(
 		"trail", "perform", {"member": 1, "feat": 58},
 	)
 	t.is_true(_is_err(direct_perform), "direct perform error record")
 	t.eq(
-		_err_reason(direct_perform), "runtime_module_not_ported",
-		"perform missing feats director reason",
+		_err_reason(direct_perform), "runtime_feat_is_not_known",
+		"direct perform raw can_perform rejection reason",
 	)
 	Paths.remove_tree(home)
 

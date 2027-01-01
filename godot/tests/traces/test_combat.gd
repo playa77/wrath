@@ -2,15 +2,16 @@
 ## Combat director tests (Task 21): ported from tests/traces/
 ## test_combat_rules.py (tactic fallback chain, lunge conversion, reach,
 ## rank setting and relative pos_mod), plus oracle-locked round resolution,
-## sleeping, start branches, victory/treasure/on_win, defeat lock, cast lock,
-## and static helper coverage (dice_string anchoring, PyCompat.parse_dice,
+## sleeping, start branches, victory/treasure/on_win, defeat lock, live cast
+## round, and static helper coverage (dice_string anchoring, PyCompat.parse_dice,
 ## field, asleep).
 ##
 ## Reachability / runtime-locked branches (implemented exactly, unreachable
 ## through currently ported production verbs):
-## - feats delegation (assign options/can_perform, player_attack
-##   perform_combat, foe_attack counter_passive/put_field) propagates the
-##   runtime_module_not_ported error record until Task 22 lands.
+## - feats delegation is live since Task 22 (assign options/can_perform,
+##   player_attack perform_combat, foe_attack counter_passive/put_field):
+##   live menu/rejection assertions cover options and can_perform, and the
+##   renegade-medium cast round exercises counter_passive plus sleep.
 ## - aftermath defeat delegates to tribunal.judge (Task 26): propagating the
 ##   not-ported record rolls the fatal round back; pinned by the fixed all-parry
 ##   defeat sequence.
@@ -19,14 +20,15 @@
 ##   convention (no production combat set carries on_win until sites T23).
 ## - site origin_map branch and set_id dead_sets append (Task 23): no site
 ##   combat can start until sites exist.
-## - foe cast branches beyond counter_passive (sleeps/put_field/damage) are
-##   unreachable until Task 22 ports the feats director; the renegade medium
-##   fixture proves the counter_passive delegation and dispatch rollback.
+## - the renegade-medium cast fixture (foe 27) exercises live counter_passive
+##   plus the sleep branch (pick target, chance 50, chance 0, pick feat 27,
+##   1d4 rounds); other cast branches are covered by feats tests/fixtures.
 ## - actual slash tactic (min_skill 60) cannot be assigned by the starter
 ##   party (attack <= 50 falls back); slash swing/crit behavior is exercised
 ##   through the internal player_attack helper on production combat state.
-## - non-zero combat fields are populated only by feats (T22); the field
-##   helper is unit-tested with a local duck-typed stub (no GameState writes).
+## - non-zero combat fields are populated by the live feats director (T22)
+##   and covered in test_feats/parity; the field helper is unit-tested with a
+##   local duck-typed stub (no GameState writes).
 ## - wrestle and sleep_start encounter shapes are reached through the
 ##   documented call_director("encounters", "begin_set", {...}) internal
 ##   helper from production post.leave state (test_trail precedent).
@@ -431,13 +433,30 @@ func test_assign_errors_member_rank_reach_redo_fire_feat_and_wrestle() -> void:
 	_expect_error(
 		j, "cmb.fire", {}, "No usable fire piece.", "unusable fire rowan", 2,
 	)
-	# Feat tactic delegations are locked until T22 (module_not_ported).
-	_expect_error(
-		j, "cmb.feat", {}, "runtime_module_not_ported",
-		"feat options delegation", 2,
+	# Feat tactic listing/assignment are live since T22: options returns the
+	# perform_feats MENU (before any assignment); can_perform rejects member
+	# 2's unknown feat 5 through dispatch.
+	var feat_menu := _do(
+		j, "cmb.feat", {}, "feat options delegation", 2,
 	)
+	t.eq(
+		_pairs(feat_menu),
+		[["MENU", {
+			"menu_id": "perform_feats",
+			"ctx": {"member": 2},
+			"slots": [{
+				"key": "1",
+				"label": "Suture 1 (1 MP)",
+				"verb": "cmb.feat",
+				"args": {"feat_id": 1},
+			}],
+		}]],
+		"feat options delegation menu oracle",
+	)
+	t.eq(e.s["combat"]["assign"].has(2), false, "feat options does not assign")
+	t.eq(e.s["combat"]["redo_open"], false, "feat options keeps redo closed")
 	_expect_error(
-		j, "cmb.feat", {"feat_id": 5}, "runtime_module_not_ported",
+		j, "cmb.feat", {"feat_id": 5}, "Feat is not known.",
 		"feat can_perform delegation", 2,
 	)
 	# Duplicate tactic keyword emulates dict(tactic=..., **a) TypeError.
@@ -504,11 +523,26 @@ func test_assign_errors_member_rank_reach_redo_fire_feat_and_wrestle() -> void:
 	_expect_error(
 		j3, "cmb.fire", {}, "Bare hands only.", "fire blocked in wrestle", 1,
 	)
-	# feat with no feat_id still delegates options before the wrestle gate.
-	_expect_error(
-		j3, "cmb.feat", {}, "runtime_module_not_ported",
-		"wrestle feat options delegation", 1,
+	# feat with no feat_id still delegates live options before the wrestle gate.
+	var wrestle_menu := _do(
+		j3, "cmb.feat", {}, "wrestle feat options delegation", 1,
 	)
+	t.eq(
+		_pairs(wrestle_menu),
+		[["MENU", {
+			"menu_id": "perform_feats",
+			"ctx": {"member": 1},
+			"slots": [{
+				"key": "1",
+				"label": "Thermal Lancet 1 (1 MP)",
+				"verb": "cmb.feat",
+				"args": {"feat_id": 5},
+			}],
+		}]],
+		"wrestle feat options menu oracle",
+	)
+	t.eq(j3.e.s["combat"]["assign"].has(1), false, "wrestle options does not assign")
+	t.eq(j3.e.s["combat"]["redo_open"], false, "wrestle options keeps redo closed")
 	Paths.remove_tree(home3)
 
 
@@ -1198,7 +1232,7 @@ func test_victory_treasure_found_item_return_and_infirmary() -> void:
 	Paths.remove_tree(home)
 
 
-# --- defeat -> tribunal lock; cast lock; on_win non-empty lock ---------------
+# --- defeat -> tribunal lock; live cast round; on_win non-empty lock ---------
 
 
 func test_defeat_tribunal_lock_and_locked_delegation_contracts() -> void:
@@ -1274,10 +1308,11 @@ func test_defeat_tribunal_lock_and_locked_delegation_contracts() -> void:
 	t.eq(j2.e.s["phase"], "trail", "on_win phase trail before scripts")
 	Paths.remove_tree(home2)
 
-	# Caster encounters reach counter_passive via foe_attack; T22 lock
-	# propagates and rolls the round back. Seed-7 round 1 draws casts_left
-	# 2 -> pick target, chance(50)=1, chance(0)=0, pick feats, then error.
-	var pair3 := _fresh("cast_lock")
+	# Caster encounters reach counter_passive via foe_attack; live since T22.
+	# Seed-7 round 1 draws pick target 6, chance(50)=1, chance(0)=0, pick
+	# feat 27, 1d4=4: member 6 sleeps, the cast budget decrements, and the
+	# round rolls to encounter.
+	var pair3 := _fresh("cast_round")
 	var j3 = pair3[0]
 	var home3: String = pair3[1]
 	_muster(j3, "cast")
@@ -1292,13 +1327,36 @@ func test_defeat_tribunal_lock_and_locked_delegation_contracts() -> void:
 	_do(j3, "enc.fight", {}, "cast fight")
 	for actor in range(1, 7):
 		_do(j3, "cmb.parry", {}, "cast parry %d" % actor, actor)
-	_expect_error(
-		j3, "menu.return", {}, "runtime_module_not_ported",
-		"foe cast counter_passive delegation",
+	var cast_log0: int = e3.rng.log.size()
+	var cast_res := _do(j3, "menu.return", {}, "cast round execute")
+	t.eq(
+		_pairs(cast_res),
+		[
+			["COMBAT", {"cast": 27, "foe": 1, "target": 6}],
+			["MSG", {"txt_id": "menace", "fmt": {}}],
+			["MENU", {"menu_id": "encounter", "ctx": {}, "slots": []}],
+		],
+		"cast round events oracle",
 	)
-	t.eq(e3.s["phase"], "combat", "cast rollback keeps combat")
-	t.eq(e3.s["combat"]["foes"][0]["casts_left"], 2, "cast rollback casts_left 2")
-	t.eq(e3.s["combat"]["foes"][0]["hp_cur"], 24, "cast rollback foe hp")
-	t.eq(e3.s["combat"]["assign"].size(), 6, "cast rollback keeps assign")
-	t.eq(e3.s["combat"]["redo_open"], true, "cast rollback keeps column ready")
+	t.eq(
+		_rng_draws_since(e3, cast_log0),
+		[
+			["pick(6)", 5], ["chance(50)", 1],
+			["chance(0)", 0], ["pick(2)", 1], ["1d4", 4],
+		],
+		"cast round draw order oracle",
+	)
+	t.eq(e3.s["phase"], "encounter", "cast round phase encounter")
+	t.eq(e3.s["combat"]["round"], 2, "cast round round 2")
+	t.eq(e3.s["combat"]["foes"][0]["casts_left"], 1, "cast budget decremented")
+	t.eq(e3.s["combat"]["foes"][0]["hp_cur"], 24, "renegade caster hp unchanged")
+	t.eq(e3.s["combat"]["assign"], {}, "cast round clears assign")
+	t.eq(e3.s["combat"]["redo_open"], false, "cast round clears redo_open")
+	t.eq(e3.s["combat"]["fields"], [], "cast round fields empty (slow not drawn)")
+	t.eq(
+		[e3.s["roster"][5]["vital"], e3.s["roster"][5]["sleep_rounds"]],
+		["sleeping", 4], "member 6 slept 4 rounds",
+	)
+	for i in [0, 1, 2, 3, 4]:
+		t.eq(e3.s["roster"][i]["vital"], "okay", "member %d stays okay" % (i + 1))
 	Paths.remove_tree(home3)
