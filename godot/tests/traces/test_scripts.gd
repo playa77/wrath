@@ -1,7 +1,8 @@
 # Version: 0.2.0 | 2026-12-31
 ## Scripts director tests (Task 24): port of src/cradle/engine/scripts.py —
 ## gates, run_square, prompt/choose, execute DSL, special scenes, climax —
-## plus the T24 quests slice (add_infamy/infamy_tier). All expectations are
+## plus the quests contracts scripts drives (filmon_consult/update_score/
+## add_infamy/infamy_tier/end_game; live since T25). All expectations are
 ## Python-oracle verified (seed 7) and match tests/traces/test_sites_and_encounters.py.
 ##
 ## All state changes use production commands (Doc 2 §12a) except documented
@@ -15,11 +16,7 @@
 ##   site.choose / menu.choose / menu.return dispatch.
 ##
 ## Runtime-locked / unreachable branches (implemented exactly, no production
-## path in Task 24):
-## - special "filmon": quests.filmon_consult is T25-locked (returns missing
-##   method bad_args record).
-## - DSL "ending": quests.end_game is T25-locked (returns missing method
-##   bad_args record).
+## path before later tasks):
 ## - damage/trigger wiping the party delegates tribunal.judge (T26 locked;
 ##   returns runtime_module_not_ported).
 ## - site04 sweet-phial scent branch: sweet_phial is a valuable found in
@@ -356,16 +353,18 @@ func test_execute_dsl_actions_and_error_records() -> void:
 		"Invalid command arguments. execute() missing 1 required positional argument: 'actions'",
 		"execute missing args reason"
 	)
-	# ending is T25-locked: missing quests.end_game method -> bad_args record.
+	# ending is live since T25: good ending gives 6 weapons + DLG-086 + ENDING.
 	var ending: Variant = j.e.call_director(
 		"scripts", "execute", {"actions": [{"verb": "ending", "kind": "good"}]}
 	)
-	t.is_true(_is_err(ending), "ending T25 lock error record")
-	t.eq(
-		_err_reason(ending),
-		"Invalid command arguments. 'quests' object has no attribute 'end_game'",
-		"ending lock reason"
-	)
+	t.is_true(typeof(ending) == TYPE_ARRAY, "ending returns events")
+	if typeof(ending) == TYPE_ARRAY:
+		t.eq(ending.size(), 8, "ending event count")
+		t.eq(_msgs(ending), ["DLG-086"], "ending DLG-086")
+		t.eq(_ev(ending, 7).get("kind", ""), "ENDING", "ending final ENDING")
+		t.eq(_ev_data(ending, 7).get("kind", ""), "good", "ending kind good")
+	t.eq(e.s["flags"].get("ending_good", false), true, "ending_good flag")
+	t.eq(e.s["quest_score"], 21, "ending score 21")
 	Paths.remove_tree(home)
 
 
@@ -1685,10 +1684,10 @@ func test_site04_brood_and_mesmerist() -> void:
 	Paths.remove_tree(home2)
 
 
-# --- 12b. site08 wood + vendor, filmon T25 lock ----------------------------
+# --- 12b. site08 wood + vendor, filmon live --------------------------------
 
 
-func test_site08_wood_vendor_and_filmon_lock() -> void:
+func test_site08_wood_vendor_and_filmon_live() -> void:
 	var pair := _fresh("wood_vendor")
 	var j = pair[0]
 	var home: String = pair[1]
@@ -1740,19 +1739,17 @@ func test_site08_wood_vendor_and_filmon_lock() -> void:
 	t.eq(e.s["shop_page"], 0, "vendor page 0")
 	t.is_null(e.s.get("script_ctx", "missing"), "vendor opens no script prompt")
 
-	# filmon special is T25-locked: quests.filmon_consult missing -> bad_args.
+	# filmon special is live since T25: stage0 emits the fixed intro trio.
 	_direct_enter(j, "site01")
 	var filmon: Variant = e.call_director(
 		"scripts", "run_square", {"site": "site01", "x": 10, "y": 16}
 	)
-	t.is_true(_is_err(filmon), "filmon special returns T25 lock error record")
-	if typeof(filmon) == TYPE_DICTIONARY:
-		t.eq((filmon as Dictionary).get("__err__", ""), "DomainError", "filmon lock error kind")
-		t.eq(
-			_err_reason(filmon),
-			"Invalid command arguments. 'quests' object has no attribute 'filmon_consult'",
-			"filmon lock reason"
-		)
+	t.is_true(typeof(filmon) == TYPE_ARRAY, "filmon special returns events")
+	if typeof(filmon) == TYPE_ARRAY:
+		t.eq(filmon.size(), 3, "filmon special three messages")
+		t.eq(_msgs(filmon), ["DLG-001", "DLG-002", "DLG-010"], "filmon messages")
+	t.eq(e.s["milestone"], 1, "filmon milestone 1")
+	t.is_null(e.s.get("script_ctx", "missing"), "filmon leaves no script_ctx")
 	Paths.remove_tree(home)
 
 
@@ -1888,7 +1885,7 @@ func test_vendor_special_stock_and_tail() -> void:
 	Paths.remove_tree(home)
 
 
-func test_filmon_special_t25_lock_and_tail() -> void:
+func test_filmon_special_live_and_tail() -> void:
 	var pair := _fresh("filmon_tdd")
 	var j = pair[0]
 	var home: String = pair[1]
@@ -1899,15 +1896,13 @@ func test_filmon_special_t25_lock_and_tail() -> void:
 	var res: Variant = e.call_director(
 		"scripts", "run_square", {"site": "site01", "x": 10, "y": 16}
 	)
-	t.is_true(_is_err(res), "filmon run_square returns error record")
-	t.eq((res as Dictionary).get("__err__", ""), "DomainError", "filmon error kind")
-	t.eq(
-		_err_reason(res),
-		"Invalid command arguments. 'quests' object has no attribute 'filmon_consult'",
-		"filmon lock bad_args reason"
-	)
+	t.is_true(typeof(res) == TYPE_ARRAY, "filmon run_square returns events")
+	if typeof(res) == TYPE_ARRAY:
+		t.eq(res.size(), 3, "filmon run_square three events")
+		t.eq(_msgs(res), ["DLG-001", "DLG-002", "DLG-010"], "filmon messages")
 	t.eq(e.s["flags"], {}, "filmon leaves flags empty")
 	t.is_null(e.s.get("script_ctx", "missing"), "filmon leaves no script_ctx")
+	t.eq(e.s["milestone"], 1, "filmon milestone 1")
 	var with_tail: Variant = e.call_director(
 		"scripts", "execute",
 		{"actions": [
@@ -1915,13 +1910,15 @@ func test_filmon_special_t25_lock_and_tail() -> void:
 			{"verb": "set_flag", "name": "filmon.tail", "value": true},
 		]}
 	)
-	t.is_true(_is_err(with_tail), "filmon execute returns error record")
-	t.eq(
-		_err_reason(with_tail),
-		"Invalid command arguments. 'quests' object has no attribute 'filmon_consult'",
-		"filmon execute lock reason"
-	)
-	t.is_true(not e.s["flags"].has("filmon.tail"), "filmon tail not executed")
+	t.is_true(typeof(with_tail) == TYPE_ARRAY, "filmon execute returns events")
+	if typeof(with_tail) == TYPE_ARRAY:
+		t.eq(with_tail.size(), 3, "filmon tail three events")
+		t.eq(
+			_msgs(with_tail), ["DLG-001", "DLG-002", "DLG-010"],
+			"filmon tail messages"
+		)
+	t.eq(e.s["flags"].get("filmon.tail", false), true, "filmon tail set_flag ran")
+	t.eq(e.s["milestone"], 1, "filmon tail milestone stays 1")
 	Paths.remove_tree(home)
 
 
