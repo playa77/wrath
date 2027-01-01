@@ -33,7 +33,7 @@ func test_journey_builds_engine_in_isolated_home() -> void:
 	t.is_true(j != null, "Journey constructed")
 	t.is_true(j.e != null, "engine built")
 	t.eq(j.e.s["phase"], "boot", "boot placeholder phase")
-	t.eq(j.e.s["config_echo"]["version"], "0.2.0", "config_echo version")
+	t.eq(j.e.s["config_echo"]["version"], "0.3.0", "config_echo version")
 	t.eq(j.e.home, home, "engine home is the isolated journey home")
 	t.eq(j.commands, [], "command log starts empty")
 	t.is_true(
@@ -198,7 +198,7 @@ func test_sim_cli_execute_dump_events_hash_and_summary() -> void:
 		"time_lag": 4,
 		"sound": false,
 		"debug": false,
-		"version": "0.2.0",
+		"version": "0.3.0",
 	}
 	var stream := [
 		{"kind": "STATE", "tick": 1, "data": {"config": config}},

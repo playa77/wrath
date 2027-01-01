@@ -95,6 +95,11 @@ func test_project_declares_main_scene() -> void:
 		"res://scenes/main.tscn",
 		"project.godot declares run/main_scene"
 	)
+	t.eq(
+		cfg.get_value("application", "config/version", ""),
+		"0.3.0",
+		"project.godot declares version 0.3.0"
+	)
 
 
 func test_assets_have_import_sidecars() -> void:

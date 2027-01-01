@@ -39,8 +39,9 @@ const SimTypes := preload("res://sim/types.gd")
 const State := preload("res://sim/state.gd")
 const Support := preload("res://sim/support.gd")
 
-## importlib.metadata.version("cradle-wrath") in Python.
-const PACKAGE_VERSION := "0.2.0"
+## Release version echoed into save config (spec §9 phase 6: version 0.3.0
+## after the Python package metadata is removed).
+const PACKAGE_VERSION := "0.3.0"
 
 ## Self-reference for fresh trees: class_name is never load-bearing there
 ## (the Task 1 ruling — no global class cache exists in headless CI runs),

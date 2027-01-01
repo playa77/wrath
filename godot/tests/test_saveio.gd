@@ -527,7 +527,7 @@ func test_engine_save_and_autosave_wiring() -> void:
 	var doc: Variant = SaveIO.read_slot(3, paths, validator)
 	t.is_true(not _is_err(doc), "engine-written save validates: " + _err_msg(doc))
 	t.eq(doc["engine"]["phase"], "post", "saved phase")
-	t.eq(doc["config_echo"]["version"], "0.2.0", "config_echo version")
+	t.eq(doc["config_echo"]["version"], "0.3.0", "new save stamps release version")
 	t.eq(doc["config_echo"]["window_scale"], 1, "config_echo defaults")
 	t.eq(doc["rng_state"]["version"], 3, "rng snapshot present")
 	# autosave writes slot 0 through the same wired sink.
