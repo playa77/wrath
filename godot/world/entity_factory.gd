@@ -16,8 +16,6 @@ var _views: Array = []
 
 func set_container(target: Node) -> void:
 	_container = target
-	if target is Node2D:
-		(target as Node2D).y_sort_enabled = true
 
 
 ## Spawn one entity view, bind it, add it to the container and emit `created`.

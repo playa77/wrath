@@ -15,6 +15,7 @@ var _factory
 var _camera: Camera2D
 var _sector_label: Label
 var _atlas: TileAtlas = null
+var _atlas_palette = null
 
 
 func _ready() -> void:
@@ -51,8 +52,10 @@ func apply(model: Dictionary, registry, palette) -> void:
 	_ensure_built()
 	if model.has("__err__"):
 		return
-	_atlas = TileAtlas.new(palette)
-	_ground.tile_set = _atlas.tileset()
+	if _atlas == null or _atlas_palette != palette:
+		_atlas = TileAtlas.new(palette)
+		_atlas_palette = palette
+		_ground.tile_set = _atlas.tileset()
 	_ground.clear()
 	var tiles_v: Variant = model.get("tiles", [])
 	var visible_v: Variant = model.get("visible", [])
@@ -73,16 +76,16 @@ func apply(model: Dictionary, registry, palette) -> void:
 				continue
 			_ground.set_cell(Vector2i(x, y), source_id, Vector2i.ZERO)
 	var entities_v: Variant = model.get("entities", [])
-	var entities: Array = entities_v if entities_v is Array else []
+	var entities: Array = []
+	if entities_v is Array:
+		for entity_v in (entities_v as Array):
+			if entity_v is Dictionary:
+				entities.append(entity_v)
 	_factory.clear()
 	var views: Array = _factory.spawn_all(entities, registry, palette)
 	for i in views.size():
-		if i >= entities.size():
-			break
-		var entity_v: Variant = entities[i]
-		if not (entity_v is Dictionary):
-			continue
-		var pos_v: Variant = (entity_v as Dictionary).get("pos", null)
+		var entity: Dictionary = entities[i]
+		var pos_v: Variant = entity.get("pos", null)
 		if pos_v is Vector2i:
 			views[i].position = _ground.map_to_local(pos_v)
 	var cam_v: Variant = model.get("camera", Vector2i.ZERO)
