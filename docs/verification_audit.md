@@ -245,31 +245,32 @@ GitHub — configuring or running locally is not evidence that remote CI passed.
 
 ## Godot presentation & platform (Plan 2)
 
-Measured 2027-01-01 at T18 closeout and T18 fix round 1 on branch `godot-plan2` (worktree
-`.worktrees/2027-01-01-godot-rewrite-presentation-platform/t18`; Godot
-4.8-stable headless, Python 3.12 `.venv` oracle). Plan 2 implements spec
-phases 4–5 on top of the Plan 1 engine: four autoloads (`Content`, `Game`,
-`Saves`, `Config`), CC0 Kenney assets + `SpriteRegistry`, isometric
-`TileMapLayer` world + entity views, UI panels, `MenuController`/`InputMap`,
-phase scenes, HUD, Main composition root (pacing, demo,
-`--smoke`/`--screenshot`), UI reachability and scene integration tests, export
-presets and CI gates, and docs/FR closeout. The Python v0.2.0 evidence above
-and "Godot engine parity (Plan 1)" are unchanged.
+Measured 2027-01-01 at Plan 2 closeout on branch `godot-plan2` at final HEAD
+`52d16c1` (Godot 4.8-stable headless, Python 3.12 `.venv` oracle). Plan 2
+implements spec phases 4–5 on top of the Plan 1 engine: four autoloads
+(`Content`, `Game`, `Saves`, `Config`), CC0 Kenney assets + `SpriteRegistry`,
+isometric `TileMapLayer` world + entity views, UI panels,
+`MenuController`/`InputMap`, phase scenes, HUD, Main composition root
+(pacing, demo, `--smoke`/`--screenshot`), UI reachability and scene
+integration tests, export presets and CI gates, and docs/FR closeout. The
+Python v0.2.0 evidence above and "Godot engine parity (Plan 1)" are unchanged.
 
 ### Commit range
 
 Base `512be3d` (`main`, Plan 1 PR #5 merged); plan commit `fcfb79a`
 ("Add Plan 2: presentation and platform implementation plan"); task merges
-T1–T17 through `df27b58`; T18 closeout `fe8feb6` ("Plan 2 T18: FR coverage
-remap, verification evidence, docs closeout") plus T18 fix round 1 on top
-("Plan 2 T18 fix round 1: emit sprite/tint columns in build_content; Python
-oracle green"). `git log --oneline fcfb79a..HEAD` = 39 commits (37 pre-T18 +
-T18 closeout + T18 fix round 1; 17 `Merge Task` commits plus task/fix
-commits).
+T1–T18 through `eb25f76` (T18 branch commits `fe8feb6` closeout +
+`2f76376` fix round 1); final whole-branch review fixes `77b5e88`
+(input/focus, world features, pacing, roster detail) and `16e75f6`
+(preserve `MenuController` Enter semantics), merged as `52d16c1` (HEAD).
+`git log --oneline fcfb79a..HEAD` = 43 commits (19 merge commits = 18 task
+merges + final review fix wave merge; 24 non-merge commits = 18 task commits
++ 4 task fix-round commits [T8 `28d790b`, T11 `21add07`, T14 `9382665`, T18
+`2f76376`] + 2 final review fix commits).
 
-Reconstructed oldest → newest merge order (from `git log --oneline
---first-parent 512be3d..HEAD`, which prints newest → oldest; T18 closeout and
-fix round 1 annotated):
+Reconstructed oldest → newest first-parent merge order (from `git log
+--first-parent --oneline 512be3d..HEAD`, which prints newest → oldest; T18
+branch commits and final fix-wave branch commits annotated):
 
 ```
 fcfb79a Add Plan 2: presentation and platform implementation plan
@@ -290,9 +291,27 @@ ca411fc Merge Task 10: save slots, utilities, config screens
 76f1375 Merge Task 15: Main scene composition root, input loop, idle demo, smoke CLI
 bd5f839 Merge Task 16: UI reachability and scene integration tests
 df27b58 Merge Task 17: export presets and CI gates (timeout, SCRIPT ERROR guard, smoke, screenshot, Linux export)
-T18 closeout (fe8feb6): Plan 2 T18: FR coverage remap, verification evidence, docs closeout
-T18 fix round 1 (HEAD): Plan 2 T18 fix round 1: emit sprite/tint columns in build_content; Python oracle green
+eb25f76 Merge Task 18: FR coverage remap, verification evidence, docs closeout  [branch: fe8feb6 closeout, 2f76376 fix round 1]
+52d16c1 Merge final review fix wave: input/focus, world features, pacing, roster detail, Enter semantics  [branch: 77b5e88, 16e75f6; HEAD]
 ```
+
+### Final whole-branch review fix wave
+
+The final whole-branch review over `512be3d..eb25f76` returned **With fixes**:
+one Critical finding (interactive input/focus — gamepad could not select
+menus; mouse-click button focus stole arrow-key movement; focused button +
+Enter/Space double-fired) and three Important findings (world features never
+rendered and sector label off-screen; `EventQueue` clock-origin mismatch
+defeated pacing; `chr.list` roster detail lost in `FieldNotes`). All four
+were fixed in `77b5e88` with tests. A scoped re-review found one new
+Important regression — `MenuPanel` consumed Enter before `MenuController`,
+breaking `ENTER`-key execution (combat round-ready), `site.choose` no-op, and
+`erase_confirm` default Enter — fixed in `16e75f6` with panel/HUD/Main tests.
+The scoped re-review of `16e75f6` returned all findings ADDRESSED, no new
+Critical/Important; both commits are merged at `52d16c1`. Controls now match
+`README.md`: gamepad D-pad/A selects menus, and combat Enter executes the
+round. Remaining minor findings are non-blocking follow-ups listed in
+`NEXT.md` §10 "Final whole-branch review additions".
 
 ### Measured command results
 
@@ -304,15 +323,19 @@ $ /home/daniel/.local/bin/Godot_v4.8-stable_linux.x86_64 --headless --path godot
 
 $ /home/daniel/.local/bin/Godot_v4.8-stable_linux.x86_64 --headless --path godot \
     -s res://tests/harness/run_tests.gd 2>&1 | tee /tmp/opencode/plan2_full.log
-54 files, 363 passed, 0 failures
+54 files, 380 passed, 0 failures
 $ grep -c "SCRIPT ERROR" /tmp/opencode/plan2_full.log
 0
 ```
 
-Exit 0, zero `SCRIPT ERROR` lines, zero leaked-node warnings. Baseline at
-`df27b58` was 53 files / 361 passed; `godot/tests/test_fr_coverage.gd` adds
+Exit 0, zero `SCRIPT ERROR` lines, zero leaked-instance warnings. Baseline at
+`df27b58` was 53 files / 361 passed; `godot/tests/test_fr_coverage.gd` added
 two tests (`test_fr_rows_are_95_unique_and_linked`,
-`test_ui_row_links_presentation_tests`) → 54 files / 363 passed.
+`test_ui_row_links_presentation_tests`) → 54 files / 363 passed; the final
+whole-branch review fix wave added 17 tests (13 in `77b5e88` across
+`test_ui_core_panels`, `test_main_scene`, `test_hud`, `test_world_scene`,
+`test_event_queue`; 4 in `16e75f6` across `test_ui_core_panels`,
+`test_main_scene`, `test_hud`) → 54 files / 380 passed.
 
 Cross-engine parity (13 scripts; `PYTHONPATH="$(pwd)/src"` resolves the
 worktree's own oracle sources in the shared 3.12 venv):
@@ -336,7 +359,8 @@ PARITY OK golden/parity/25_quests.txt
 PARITY OK golden/parity/26_tribunal.txt
 ```
 
-Exit 0; 13/13 `PARITY OK` (`13..26` except 17).
+Exit 0; 13/13 `PARITY OK` (`13..26` except 17). Re-verified at final HEAD
+`52d16c1`: 13/13 `PARITY OK`, exit 0.
 
 Content check and Python oracle:
 
@@ -362,10 +386,13 @@ Content check and Python oracle:
   round 1: `tools/build_content.py` now emits the `sprite`/`tint` row columns
   (explicit mapping for ids 256–264 and 300–324; cycle for menaces id ≥ 325)
   and state-variant `tint`, matching the committed file byte-for-byte.
-  Final re-run (same 3.12 venv with `PYTHONPATH="$(pwd)/src"`):
+  T18 fix re-run (same 3.12 venv with `PYTHONPATH="$(pwd)/src"`):
   `708 passed in 92.25s (0:01:32)`, exit 0. Targeted check
   `tests/test_content_pack.py::test_generation_is_reproducible` → `1 passed`;
-  no content JSON files changed by the generator or test run.
+  no content JSON files changed by the generator or test run. Final
+  merged-HEAD (`52d16c1`) re-run: `708 passed in 99.81s (0:01:39)`, exit 0;
+  `cradle-content-check` re-verified `Validated 48 registry files; 1 anchor
+  suites.`, exit 0.
 
 Headless smoke + xvfb screenshot:
 
@@ -378,11 +405,13 @@ $ CRADLE_HOME=/tmp/opencode/s2 xvfb-run -a \
     /home/daniel/.local/bin/Godot_v4.8-stable_linux.x86_64 --path godot \
     -- --smoke --seed 7 --screenshot /tmp/opencode/plan2_shot.png
 (exit 0; test -s /tmp/opencode/plan2_shot.png -> exit 0)
-/tmp/opencode/plan2_shot.png: PNG image data, 1280 x 720, 8-bit/color RGBA, non-interlaced, 52083 bytes
+/tmp/opencode/plan2_shot.png: PNG image data, 1280 x 720, 8-bit/color RGBA, non-interlaced, 79603 bytes
 ```
 
 Zero `SCRIPT ERROR` lines in both runs; only the benign xvfb V-Sync warning.
-The temporary home `/tmp/opencode/s2` was removed after the runs.
+The temporary home `/tmp/opencode/s2` was removed after the runs. Re-verified
+at final HEAD `52d16c1`: headless smoke exit 0, zero `SCRIPT ERROR`; xvfb
+screenshot exit 0, `test -s` exit 0, non-empty PNG 79,603 bytes.
 
 FR coverage + UI reachability:
 
@@ -390,6 +419,7 @@ FR coverage + UI reachability:
 $ /home/daniel/.local/bin/Godot_v4.8-stable_linux.x86_64 --headless --path godot \
     -s res://tests/harness/run_tests.gd -- --filter test_fr_coverage
 1 files, 2 passed, 0 failures
+(exit 0; re-verified at final HEAD 52d16c1; no --import needed)
 
 $ /home/daniel/.local/bin/Godot_v4.8-stable_linux.x86_64 --headless --path godot \
     -s res://tests/harness/run_tests.gd -- --filter test_ui_reachability
@@ -436,4 +466,8 @@ Autoloads and sim purity:
   clock tokens and raw int division, and asserts exactly the four autoloads
   in `project.godot`. Sim code is unchanged from Plan 1; content is unchanged
   except the permitted presentation-only `symbols.json` extension;
-  `golden/hashes.json` is untouched.
+  `golden/hashes.json` is untouched. Re-verified unchanged at final HEAD
+  `52d16c1`: four autoloads intact, content check/audit clean, sim purity
+  intact (`test_audits` passes in the full suite; final fix wave touched only
+  `godot/**` presentation/tests, no `godot/sim/**`, content, golden, fixture
+  or Python oracle edits).

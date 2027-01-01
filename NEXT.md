@@ -20,9 +20,9 @@ oracle* during development and is removed only in a later phase (Plan 3).
 
 ## 0. TL;DR — resume in 60 seconds
 
-- You are on branch **`godot-plan2`** (local worktree `.worktrees/2027-01-01-godot-rewrite-presentation-platform`; **no PR opened, not pushed — PR/merge pending operator action**). HEAD at handoff: T18 closeout `fe8feb6` (`Plan 2 T18: FR coverage remap, verification evidence, docs closeout`) plus T18 fix round 1 (`Plan 2 T18 fix round 1: emit sprite/tint columns in build_content; Python oracle green`), on top of Plan 2 T1–T17 and base `512be3d` (main, PR #5 merged).
-- **Plan 2 complete — Tasks 1–18 of 18 (presentation & platform, spec phases 4–5) on branch `godot-plan2`.** All 18 tasks implemented, task-reviewed, and merged locally into `godot-plan2` (plan commit `fcfb79a` through T18: autoload services Content/Game/Saves/Config, CC0 Kenney assets + sprite registry, MenuController/InputMap, isometric world + entity views, UI panels, phase scenes, HUD, Main composition root + pacing/demo/smoke/screenshot CLI, UI reachability + scene integration tests, export presets + CI gates, docs/FR closeout). Measured at T18: Godot full suite `54 files, 363 passed, 0 failures` (zero SCRIPT ERROR/leaks; ~3–4 min incl golden replays); parity 13/13 `PARITY OK`; headless smoke exit 0; xvfb screenshot smoke PNG 52,083 bytes; `docs/fr_coverage.md` 95 rows re-mapped to Godot tests and enforced by `godot/tests/test_fr_coverage.gd`; spec §9 phases 4–5 ✅ (phase 6 deliberately unmarked). Evidence: `docs/verification_audit.md` "Godot presentation & platform (Plan 2)". Python oracle: `cradle-content-check` OK; pytest final measured result `708 passed` (92.25s) after T18 fix round 1 taught `tools/build_content.py` to emit T1's presentation-only `symbols.json` `sprite`/`tint` columns (the closeout run had `707 passed, 1 failed` on `tests/test_content_pack.py::test_generation_is_reproducible` before that fix — see §10); `symbols.json` regenerates byte-for-byte.
-- **Next action:** operator reviews `godot-plan2` (open/merge PR into `main`), then write and execute **Plan 3** (spec phase 6: Python removal — delete `src/`, `tests/`, `tools/`, `deploy/`, `pyproject.toml`, retire the oracle CI matrix, run final verification). Plan 2 deferred minors (T1–T17) are listed in §10 below for cleanup during Plan 3 or follow-up.
+- You are on branch **`godot-plan2`** (local worktree `.worktrees/2027-01-01-godot-rewrite-presentation-platform`; **no PR opened, not pushed — PR/merge pending operator action**). HEAD at handoff: final review fix wave merge `52d16c1` (`Merge final review fix wave: input/focus, world features, pacing, roster detail, Enter semantics`), merging `77b5e88` + `16e75f6`, on top of T18 merge `eb25f76` (`fe8feb6` closeout + `2f76376` fix round 1), Plan 2 T1–T17, and base `512be3d` (main, PR #5 merged).
+- **Plan 2 complete — Tasks 1–18 of 18 (presentation & platform, spec phases 4–5) on branch `godot-plan2`.** All 18 tasks implemented, task-reviewed, and merged locally into `godot-plan2` (plan commit `fcfb79a` through T18: autoload services Content/Game/Saves/Config, CC0 Kenney assets + sprite registry, MenuController/InputMap, isometric world + entity views, UI panels, phase scenes, HUD, Main composition root + pacing/demo/smoke/screenshot CLI, UI reachability + scene integration tests, export presets + CI gates, docs/FR closeout). Final whole-branch review (`512be3d..eb25f76`) returned "With fixes"; its four findings (Critical input/focus; Important world features/sector label, EventQueue clock-origin pacing, `chr.list` roster detail) were fixed in `77b5e88`, one follow-up Enter-semantics regression was fixed in `16e75f6`, and scoped re-review returned all findings ADDRESSED with no new Critical/Important. Measured at final merged HEAD `52d16c1`: Godot full suite `54 files, 380 passed, 0 failures` (zero SCRIPT ERROR/leaks; ~3–4 min incl golden replays); parity 13/13 `PARITY OK`; headless smoke exit 0; xvfb screenshot smoke PNG 79,603 bytes; `docs/fr_coverage.md` 95 rows re-mapped to Godot tests and enforced by `godot/tests/test_fr_coverage.gd`; spec §9 phases 4–5 ✅ (phase 6 deliberately unmarked). Evidence: `docs/verification_audit.md` "Godot presentation & platform (Plan 2)". Python oracle: `cradle-content-check` OK; pytest final measured result `708 passed` (99.81s) after T18 fix round 1 taught `tools/build_content.py` to emit T1's presentation-only `symbols.json` `sprite`/`tint` columns (the closeout run had `707 passed, 1 failed` on `tests/test_content_pack.py::test_generation_is_reproducible` before that fix — see §10); `symbols.json` regenerates byte-for-byte.
+- **Next action:** operator reviews `godot-plan2` (open/merge PR into `main`), then write and execute **Plan 3** (spec phase 6: Python removal — delete `src/`, `tests/`, `tools/`, `deploy/`, `pyproject.toml`, retire the oracle CI matrix, run final verification). Plan 2 deferred minors (T1–T18 plus final-review additions; non-blocking) are listed in §10 below for cleanup during Plan 3 or follow-up.
 - **Plan 1 (historical, complete):** branch `godot-parity` (PR #5) merged into `main` at `512be3d`; its detailed history stays intact in §1/§6 below. Original Python roadmap/implementation remains the parity oracle until Plan 3.
 
 ---
@@ -217,8 +217,10 @@ from the current `godot-plan2` HEAD and merged back with `--no-ff` after
 review (waves were merged as T6–T12, T13–T14, T11, T15, T16‖T17, then T18).
 The SDD workspace for Plan 2 is
 `.superagent/sdd/2027-01-01-godot-rewrite-presentation-platform/` (local-only,
-untracked). At T18 closeout only the t18 worktree remains; worktrees t1–t17
-were removed and their branches deleted after merge.
+untracked). The final review fix wave used worktree `.worktrees/final-fix` on
+branch `godot-plan2-final-fix` (removed/deleted after merge). At T18 closeout
+only the t18 worktree remained; worktrees t1–t17 were removed and their
+branches deleted after merge.
 
 The local SDD workspace (git-ignored `.superagent/sdd/2026-12-31-godot-rewrite-engine-parity/`)
 holds the ledger (`progress.md`), task briefs (`task-N-brief.md`), implementer
@@ -238,7 +240,7 @@ only on the original machine; this NEXT.md is the durable, tracked handoff.
     -s res://tests/harness/run_tests.gd -- --filter <substring>
   # omit --filter for the full suite; expect "N files, M passed, K failures"
   ```
-  Current full suite (Plan 2 complete) = `54 files, 363 passed, 0 failures`
+  Current full suite (Plan 2 complete, HEAD `52d16c1`) = `54 files, 380 passed, 0 failures`
   (~3–4 min incl golden replays; see §0/§10 and
   `docs/verification_audit.md`; Plan 1 baseline was `28 files, 257 passed`);
   `tools/parity.py` runs `golden/parity/13_muster.txt`, `14_roster.txt`,
@@ -252,7 +254,7 @@ only on the original machine; this NEXT.md is the durable, tracked handoff.
   uv venv .venv --python 3.12
   uv pip install --python .venv/bin/python -e '.[dev]'
   .venv/bin/cradle-content-check
-  .venv/bin/python -m pytest -q            # 708 passed (694 baseline + 14 parity tool tests; T18 final measured 708 passed)
+  .venv/bin/python -m pytest -q            # 708 passed (694 baseline + 14 parity tool tests; final measured at HEAD 52d16c1: 708 passed in 99.81s)
   .venv/bin/python -m cradle.simcli golden/golden_good.txt --seed 7 --hash
   ```
   Fixture generators (`tools/gen_*.py`) run with `.venv/bin/python`.
@@ -619,11 +621,11 @@ Plan 2's author must build on:
 
 ## 9. Quick checklist for the next agent
 
-1. Branch `godot-plan2` (local worktree `.worktrees/2027-01-01-godot-rewrite-presentation-platform`) carries Plan 2 Tasks 1–18; no PR/push yet — operator review + PR/merge pending action.
+1. Branch `godot-plan2` (local worktree `.worktrees/2027-01-01-godot-rewrite-presentation-platform`) carries Plan 2 Tasks 1–18 plus the merged final review fix wave (`52d16c1`, HEAD); no PR/push yet — operator review + PR/merge pending action.
 2. Fresh worktree: run `Godot_v4.8-stable_linux.x86_64 --headless --path godot --import` once.
-3. Full Godot suite: `54 files, 363 passed, 0 failures` (~3–4 min; zero SCRIPT ERROR/leaks).
+3. Full Godot suite (HEAD `52d16c1`): `54 files, 380 passed, 0 failures` (~3–4 min; zero SCRIPT ERROR/leaks).
 4. Parity: `GODOT=<godot> .venv/bin/python tools/parity.py` → 13 scripts `PARITY OK`.
-5. Python oracle: `.venv/bin/cradle-content-check` OK; `.venv/bin/python -m pytest -q` → `708 passed` (final measured result after T18 fix round 1; `test_generation_is_reproducible` passes and `symbols.json` regenerates byte-for-byte).
+5. Python oracle: `.venv/bin/cradle-content-check` OK; `.venv/bin/python -m pytest -q` → `708 passed` (final measured at HEAD `52d16c1`: `708 passed in 99.81s`; `test_generation_is_reproducible` passes and `symbols.json` regenerates byte-for-byte).
 6. Smoke: headless `-- --smoke --seed 7`; rendered `xvfb-run -a ... --smoke --screenshot`.
 7. Next: operator reviews/merges `godot-plan2`; then write and execute Plan 3 (Python removal, spec phase 6). FR map: `docs/fr_coverage.md` (95 rows, Godot links, enforced by `godot/tests/test_fr_coverage.gd`); deferred-minors lists in §6 (Plan 1) and §10 (Plan 2).
 
@@ -636,7 +638,11 @@ Plan 2 = 18 tasks on branch `godot-plan2` (plan commit `fcfb79a`; base
 (Approved), and merged locally into `godot-plan2`; **no PR, push, or merge to
 `main` has occurred** — operator action is pending. Per-task branches were
 `2027-01-01-godot-rewrite-presentation-platform/t<N>`; merge order was
-T1–T5, T6–T10+T12, T11, T13–T14, T15, T16‖T17, T18. Measured evidence:
+T1–T5, T6–T10+T12, T11, T13–T14, T15, T16‖T17, T18 (`eb25f76`). The final
+whole-branch review (`512be3d..eb25f76`) returned "With fixes"; its findings
+(fixed in `77b5e88` and `16e75f6`) were merged as `52d16c1` (HEAD) after
+scoped re-review returned all findings ADDRESSED with no new
+Critical/Important. Measured evidence at HEAD `52d16c1`:
 `docs/verification_audit.md` "Godot presentation & platform (Plan 2)".
 
 ### Task status
@@ -660,7 +666,8 @@ T1–T5, T6–T10+T12, T11, T13–T14, T15, T16‖T17, T18. Measured evidence:
 | T15 | ✅ | `3d45e4f` (merge `76f1375`) | Main composition root, input loop, idle demo, smoke CLI |
 | T16 | ✅ | `90054d8` (merge `bd5f839`) | UI reachability and scene integration tests |
 | T17 | ✅ | `6ba6b08` (merge `df27b58`) | Export presets and CI gates |
-| T18 | ✅ | `fe8feb6` + T18 fix round 1 (HEAD) | FR coverage remap, verification evidence, docs closeout; fix round 1 emits `sprite`/`tint` in `tools/build_content.py` (Python oracle 708 passed) |
+| T18 | ✅ | `fe8feb6`, `2f76376` (merge `eb25f76`) | FR coverage remap, verification evidence, docs closeout; fix round 1 emits `sprite`/`tint` in `tools/build_content.py` (Python oracle 708 passed) |
+| Final review fix wave | ✅ | `77b5e88`, `16e75f6` (merge `52d16c1`, HEAD) | Whole-branch review findings: input/focus, world features + sector label, EventQueue clock-origin pacing, `chr.list` roster detail; Enter-semantics follow-up; scoped re-review ADDRESSED, no new Critical/Important |
 
 ### Plan 2 deferred minors (collected from task reviews; non-blocking)
 
@@ -733,3 +740,66 @@ T1–T5, T6–T10+T12, T11, T13–T14, T15, T16‖T17, T18. Measured evidence:
   1 failed` before this generator fix). No manual restore of `symbols.json`
   is needed.
 - **T18:** none recorded from review at handoff.
+
+### Final whole-branch review additions (non-blocking; duplicates cross-referenced)
+
+Final whole-branch review (`512be3d..eb25f76`) confirmed all T1–T18 entries
+above as acceptable follow-ups and added the items below; none is
+merge-blocking.
+
+- **HUD layout:** panel overlap at 1280×720 remains (T13: MemberPanel/FieldNotes,
+  MenuPanel/CombatView, OutfitterPanel/FiguresPanel/CombatView); follow-up
+  visual pass.
+- **HUD overlay behavior:** special panels (`save_slots`/`utilities`/`config`/
+  `outfitter`/`debrief`) show while `MenuPanel` stays bound/visible, so
+  selection highlight/navigation still acts on the underlying menu
+  (pre-existing; non-blocking).
+- **FieldNotes display parity (extends T8):** blank-name member/candidate
+  falls back to `"Recruit"`; `_py_str` floats use Godot formatting (dangling
+  `"Assessment: "` line / empty `"Kit: "` line already T8).
+- **Performance/churn:** per-apply rebuilds in `IsometricWorld.apply` (up to
+  3,750 cells + all entity views) and `Hud._render_member_cards`; per-bind
+  `Theme` rebuilds (T8); `Main.boot_services` deep-copies
+  `content.registries()` three times; `Game.dispatch` copies `config_echo`
+  each dispatch. Fine for turn-based cadence; dirty-tracking later.
+- **Main hardening:** `_dispatch_command(cmd, immediate)` ignores `immediate`
+  (dead parameter); `last_input_ms` set in both `boot_services` and `_ready`;
+  mixed `Time.get_ticks_msec` vs `_now_ms` test override paths (`_switch_phase`
+  free-before-validate already T15; null-token `set_input_as_handled` fixed in
+  `77b5e88`).
+- **Content/defs/saves minor:** `Content._build_defs` indexes
+  `_regs["world/..."]`/`rows[0]` unguarded for partial `regs` passed to public
+  `load_regs` (T2 partial-regs item); `Saves` has no `_ready` fallback (null
+  `paths` if used before `setup`, unlike `Config`); shallow frozen defs / raw
+  float `data()` already T2.
+- **World/view minor:** no model path produces `kind: "automaton"` entities
+  although `AutomatonView`/factory support exists; `MemberView.set_rank` is
+  never called by `IsometricWorld`; party members and combat foes share one
+  camera `pos` so sprites stack exactly on one tile (formation offsets
+  deferred).
+- **Menu/sprite hardening:** `MenuController.render_rows` assumes dictionary
+  options (runtime error on malformed non-dict `data_rows`); `TileAtlas.tint`
+  is typed `-> Color` but may return a palette error Dictionary;
+  `SpriteRegistry.resolve` sorts `states` without type guard;
+  `profession_sprite` `.get` on non-dict guarded only by ternary.
+- **Window-scale button mouse-only:** `config_panel.gd` sets
+  `window_scale_button` `FOCUS_NONE` with no token/accelerator alternative
+  (keyboard/gamepad access lost; `README.md` only documents mouse clicks).
+- **Test minor gaps:** no live `Input.parse_input_event` +
+  `await get_tree().process_frame` interaction test (structural `FOCUS_NONE`
+  assertions + deterministic method-level tests cover; cross-instance
+  descriptor snapshot already T16; EventQueue clock-origin gap fixed in
+  `77b5e88`); `test_fr_coverage.gd` checks 95 unique rows and link
+  existence/format, not semantic relevance or canonical FR-register ID
+  equality; `test_demo_driver.gd` writes `e.s` directly for unreachable
+  adaptive fallback branches (commented policy deviation).
+- **Docs minor:** `godot/assets/ASSETS.md` lacks a `# Version:` header (T1);
+  `docs/roadmap.md` new section has no version comment (original file had
+  none); verification-audit commit count/HEAD corrected by this closeout.
+- **Trail-phase screenshot smoke absent:** smoke finishes at `post`, so the
+  world view is never rendered in screenshots (review recommendation only,
+  not in final fix-wave scope).
+- **Tactic Enter behavior note:** `tactic` menu has no `key == "ENTER"`
+  option, so Enter activates the highlighted option (`cmb.thrust` for the
+  first member) rather than controller `menu.return`; non-destructive/redoable,
+  retained from `77b5e88` and documented in the re-review.
