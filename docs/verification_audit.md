@@ -245,7 +245,7 @@ GitHub — configuring or running locally is not evidence that remote CI passed.
 
 ## Godot presentation & platform (Plan 2)
 
-Measured 2027-01-01 at T18 closeout on branch `godot-plan2` (worktree
+Measured 2027-01-01 at T18 closeout and T18 fix round 1 on branch `godot-plan2` (worktree
 `.worktrees/2027-01-01-godot-rewrite-presentation-platform/t18`; Godot
 4.8-stable headless, Python 3.12 `.venv` oracle). Plan 2 implements spec
 phases 4–5 on top of the Plan 1 engine: four autoloads (`Content`, `Game`,
@@ -260,13 +260,16 @@ and "Godot engine parity (Plan 1)" are unchanged.
 
 Base `512be3d` (`main`, Plan 1 PR #5 merged); plan commit `fcfb79a`
 ("Add Plan 2: presentation and platform implementation plan"); task merges
-T1–T17 through `df27b58`; T18 closeout is the commit containing this section
-("Plan 2 T18: FR coverage remap, verification evidence, docs closeout").
-`git log --oneline fcfb79a..HEAD` = 38 commits (37 pre-T18 + T18; 17
-`Merge Task` commits plus task/fix commits).
+T1–T17 through `df27b58`; T18 closeout `fe8feb6` ("Plan 2 T18: FR coverage
+remap, verification evidence, docs closeout") plus T18 fix round 1 on top
+("Plan 2 T18 fix round 1: emit sprite/tint columns in build_content; Python
+oracle green"). `git log --oneline fcfb79a..HEAD` = 39 commits (37 pre-T18 +
+T18 closeout + T18 fix round 1; 17 `Merge Task` commits plus task/fix
+commits).
 
-`git log --oneline --first-parent 512be3d..HEAD` (oldest → newest; T18
-closeout added on top at handoff):
+Reconstructed oldest → newest merge order (from `git log --oneline
+--first-parent 512be3d..HEAD`, which prints newest → oldest; T18 closeout and
+fix round 1 annotated):
 
 ```
 fcfb79a Add Plan 2: presentation and platform implementation plan
@@ -287,7 +290,8 @@ ca411fc Merge Task 10: save slots, utilities, config screens
 76f1375 Merge Task 15: Main scene composition root, input loop, idle demo, smoke CLI
 bd5f839 Merge Task 16: UI reachability and scene integration tests
 df27b58 Merge Task 17: export presets and CI gates (timeout, SCRIPT ERROR guard, smoke, screenshot, Linux export)
-T18 closeout (HEAD): Plan 2 T18: FR coverage remap, verification evidence, docs closeout
+T18 closeout (fe8feb6): Plan 2 T18: FR coverage remap, verification evidence, docs closeout
+T18 fix round 1 (HEAD): Plan 2 T18 fix round 1: emit sprite/tint columns in build_content; Python oracle green
 ```
 
 ### Measured command results
@@ -346,21 +350,22 @@ Content check and Python oracle:
 - Python oracle `cradle-content-check` (same 3.12 venv with
   `PYTHONPATH="$(pwd)/src"`):
   `Validated 48 registry files; 1 anchor suites.`, exit 0.
-- Python oracle pytest **was re-run**:
-  `1 failed, 707 passed in 99.94s (0:01:39)`. The failure is
+- Python oracle pytest: the initial T18 closeout run measured
+  `1 failed, 707 passed in 99.94s (0:01:39)` — root cause was that Plan 2 T1
+  added the presentation-only `sprite`/`tint` columns to
+  `godot/content/presentation/symbols.json` (rows and state variants) without
+  updating `tools/build_content.py`, so
   `tests/test_content_pack.py::test_generation_is_reproducible`
-  (`tests/test_content_pack.py:75`): it re-runs `tools/build_content.py` (and
-  the other content builders) and compares committed bytes; the Plan 2 T1
-  presentation-only `sprite`/`tint` columns in
-  `godot/content/presentation/symbols.json` are not emitted by the
-  pre-Plan-2 generator, so the regenerated file differs and the test rewrites
-  `symbols.json` without those columns. The committed file was restored
-  (`git checkout -- godot/content/presentation/symbols.json`) after the run
-  and is clean in the closeout commit. This is an oracle-reconciliation item
-  for Plan 3 (`tools/build_content.py` must emit/preserve the presentation
-  columns, or the reproducibility test must be retired/adjusted before Python
-  removal); it does not affect parity, `cradle-content-check`, or any Godot
-  test. Recorded in `NEXT.md` §10 deferred minors.
+  (`tests/test_content_pack.py:75`) re-ran the generator, rewrote
+  `symbols.json` without those columns, and failed the byte comparison (the
+  committed file was restored manually after the run). Fixed in T18 fix
+  round 1: `tools/build_content.py` now emits the `sprite`/`tint` row columns
+  (explicit mapping for ids 256–264 and 300–324; cycle for menaces id ≥ 325)
+  and state-variant `tint`, matching the committed file byte-for-byte.
+  Final re-run (same 3.12 venv with `PYTHONPATH="$(pwd)/src"`):
+  `708 passed in 92.25s (0:01:32)`, exit 0. Targeted check
+  `tests/test_content_pack.py::test_generation_is_reproducible` → `1 passed`;
+  no content JSON files changed by the generator or test run.
 
 Headless smoke + xvfb screenshot:
 

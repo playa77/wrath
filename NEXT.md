@@ -20,8 +20,8 @@ oracle* during development and is removed only in a later phase (Plan 3).
 
 ## 0. TL;DR — resume in 60 seconds
 
-- You are on branch **`godot-plan2`** (local worktree `.worktrees/2027-01-01-godot-rewrite-presentation-platform`; **no PR opened, not pushed — PR/merge pending operator action**). HEAD at handoff: the T18 closeout commit (`Plan 2 T18: FR coverage remap, verification evidence, docs closeout`), on top of Plan 2 T1–T17 and base `512be3d` (main, PR #5 merged).
-- **Plan 2 complete — Tasks 1–18 of 18 (presentation & platform, spec phases 4–5) on branch `godot-plan2`.** All 18 tasks implemented, task-reviewed, and merged locally into `godot-plan2` (plan commit `fcfb79a` through T18: autoload services Content/Game/Saves/Config, CC0 Kenney assets + sprite registry, MenuController/InputMap, isometric world + entity views, UI panels, phase scenes, HUD, Main composition root + pacing/demo/smoke/screenshot CLI, UI reachability + scene integration tests, export presets + CI gates, docs/FR closeout). Measured at T18: Godot full suite `54 files, 363 passed, 0 failures` (zero SCRIPT ERROR/leaks; ~3–4 min incl golden replays); parity 13/13 `PARITY OK`; headless smoke exit 0; xvfb screenshot smoke PNG 52,083 bytes; `docs/fr_coverage.md` 95 rows re-mapped to Godot tests and enforced by `godot/tests/test_fr_coverage.gd`; spec §9 phases 4–5 ✅ (phase 6 deliberately unmarked). Evidence: `docs/verification_audit.md` "Godot presentation & platform (Plan 2)". Python oracle: `cradle-content-check` OK; pytest re-run gave `707 passed, 1 failed` (`tests/test_content_pack.py::test_generation_is_reproducible`, because `tools/build_content.py` does not emit T1's presentation-only `symbols.json` `sprite`/`tint` columns — see §10; file restored after the run).
+- You are on branch **`godot-plan2`** (local worktree `.worktrees/2027-01-01-godot-rewrite-presentation-platform`; **no PR opened, not pushed — PR/merge pending operator action**). HEAD at handoff: T18 closeout `fe8feb6` (`Plan 2 T18: FR coverage remap, verification evidence, docs closeout`) plus T18 fix round 1 (`Plan 2 T18 fix round 1: emit sprite/tint columns in build_content; Python oracle green`), on top of Plan 2 T1–T17 and base `512be3d` (main, PR #5 merged).
+- **Plan 2 complete — Tasks 1–18 of 18 (presentation & platform, spec phases 4–5) on branch `godot-plan2`.** All 18 tasks implemented, task-reviewed, and merged locally into `godot-plan2` (plan commit `fcfb79a` through T18: autoload services Content/Game/Saves/Config, CC0 Kenney assets + sprite registry, MenuController/InputMap, isometric world + entity views, UI panels, phase scenes, HUD, Main composition root + pacing/demo/smoke/screenshot CLI, UI reachability + scene integration tests, export presets + CI gates, docs/FR closeout). Measured at T18: Godot full suite `54 files, 363 passed, 0 failures` (zero SCRIPT ERROR/leaks; ~3–4 min incl golden replays); parity 13/13 `PARITY OK`; headless smoke exit 0; xvfb screenshot smoke PNG 52,083 bytes; `docs/fr_coverage.md` 95 rows re-mapped to Godot tests and enforced by `godot/tests/test_fr_coverage.gd`; spec §9 phases 4–5 ✅ (phase 6 deliberately unmarked). Evidence: `docs/verification_audit.md` "Godot presentation & platform (Plan 2)". Python oracle: `cradle-content-check` OK; pytest final measured result `708 passed` (92.25s) after T18 fix round 1 taught `tools/build_content.py` to emit T1's presentation-only `symbols.json` `sprite`/`tint` columns (the closeout run had `707 passed, 1 failed` on `tests/test_content_pack.py::test_generation_is_reproducible` before that fix — see §10); `symbols.json` regenerates byte-for-byte.
 - **Next action:** operator reviews `godot-plan2` (open/merge PR into `main`), then write and execute **Plan 3** (spec phase 6: Python removal — delete `src/`, `tests/`, `tools/`, `deploy/`, `pyproject.toml`, retire the oracle CI matrix, run final verification). Plan 2 deferred minors (T1–T17) are listed in §10 below for cleanup during Plan 3 or follow-up.
 - **Plan 1 (historical, complete):** branch `godot-parity` (PR #5) merged into `main` at `512be3d`; its detailed history stays intact in §1/§6 below. Original Python roadmap/implementation remains the parity oracle until Plan 3.
 
@@ -68,7 +68,7 @@ All 28 Plan 1 tasks are ✅. After Plan 1: **Plan 2** (spec §9 phases 4–5:
 presentation & platform — isometric world, UI, exports) and **Plan 3**
 (phase 6: Python removal) are not written yet. Write Plan 2 with the
 `writing-plans` skill once PR #5 is reviewed/merged; it must build on the
-as-built engine surface (see §8).
+as-built engine surface (see §8). (historical — Plan 2 is complete; see §10)
 
 ### What exactly was built (files on `godot-parity`)
 
@@ -132,7 +132,7 @@ docs/
 ```
 
 Plan 1 has no remaining files; next work is Plan 2 (presentation/platform,
-spec phases 4–5; see §7–§8).
+spec phases 4–5; see §7–§8). (historical — Plan 2 is complete; see §10)
 
 Added by Task 10 (merged): `godot/sim/state.gd`, `godot/sim/commands.gd`,
 `godot/sim/engine.gd`, `godot/sim/directors/.gitkeep`,
@@ -252,7 +252,7 @@ only on the original machine; this NEXT.md is the durable, tracked handoff.
   uv venv .venv --python 3.12
   uv pip install --python .venv/bin/python -e '.[dev]'
   .venv/bin/cradle-content-check
-  .venv/bin/python -m pytest -q            # 708 passed (694 baseline + 14 parity tool tests)
+  .venv/bin/python -m pytest -q            # 708 passed (694 baseline + 14 parity tool tests; T18 final measured 708 passed)
   .venv/bin/python -m cradle.simcli golden/golden_good.txt --seed 7 --hash
   ```
   Fixture generators (`tools/gen_*.py`) run with `.venv/bin/python`.
@@ -587,11 +587,12 @@ Read the plan's task text for each; these are additions from earlier reviews:
   depends on something genuinely un-portable), STOP and record it as a ruling
   for the operator — do not paper over it.
 - The Python suite (708 tests) is the oracle while it exists (retired by
-  Plan 3). Known exception found at T18: `tests/test_content_pack.py::test_generation_is_reproducible`
-  fails (707 passed, 1 failed) because `tools/build_content.py` does not emit
-  the T1 presentation-only `symbols.json` `sprite`/`tint` columns; see §10
-  deferred minors and restore `symbols.json` if pytest is run. Content files
-  never modified otherwise. `golden/hashes.json` never edited.
+  Plan 3); final measured result at T18 is `708 passed` after T18 fix round 1
+  (the earlier T18 closeout failure `tests/test_content_pack.py::test_generation_is_reproducible`
+  was resolved by emitting the T1 presentation-only `symbols.json`
+  `sprite`/`tint` columns in `tools/build_content.py`; see §10). Content files
+  never modified otherwise; `symbols.json` regenerates byte-for-byte.
+  `golden/hashes.json` never edited.
 
 ---
 
@@ -622,7 +623,7 @@ Plan 2's author must build on:
 2. Fresh worktree: run `Godot_v4.8-stable_linux.x86_64 --headless --path godot --import` once.
 3. Full Godot suite: `54 files, 363 passed, 0 failures` (~3–4 min; zero SCRIPT ERROR/leaks).
 4. Parity: `GODOT=<godot> .venv/bin/python tools/parity.py` → 13 scripts `PARITY OK`.
-5. Python oracle: `.venv/bin/cradle-content-check` OK; `.venv/bin/python -m pytest -q` → `707 passed, 1 failed` (`test_generation_is_reproducible`; see §10 — restore `symbols.json` after running).
+5. Python oracle: `.venv/bin/cradle-content-check` OK; `.venv/bin/python -m pytest -q` → `708 passed` (final measured result after T18 fix round 1; `test_generation_is_reproducible` passes and `symbols.json` regenerates byte-for-byte).
 6. Smoke: headless `-- --smoke --seed 7`; rendered `xvfb-run -a ... --smoke --screenshot`.
 7. Next: operator reviews/merges `godot-plan2`; then write and execute Plan 3 (Python removal, spec phase 6). FR map: `docs/fr_coverage.md` (95 rows, Godot links, enforced by `godot/tests/test_fr_coverage.gd`); deferred-minors lists in §6 (Plan 1) and §10 (Plan 2).
 
@@ -659,7 +660,7 @@ T1–T5, T6–T10+T12, T11, T13–T14, T15, T16‖T17, T18. Measured evidence:
 | T15 | ✅ | `3d45e4f` (merge `76f1375`) | Main composition root, input loop, idle demo, smoke CLI |
 | T16 | ✅ | `90054d8` (merge `bd5f839`) | UI reachability and scene integration tests |
 | T17 | ✅ | `6ba6b08` (merge `df27b58`) | Export presets and CI gates |
-| T18 | ✅ | T18 closeout commit (HEAD) | FR coverage remap, verification evidence, docs closeout |
+| T18 | ✅ | `fe8feb6` + T18 fix round 1 (HEAD) | FR coverage remap, verification evidence, docs closeout; fix round 1 emits `sprite`/`tint` in `tools/build_content.py` (Python oracle 708 passed) |
 
 ### Plan 2 deferred minors (collected from task reviews; non-blocking)
 
@@ -721,14 +722,14 @@ T1–T5, T6–T10+T12, T11, T13–T14, T15, T16‖T17, T18. Measured evidence:
   `embed_pck`/mac bundle id extras; `--export-release`/packaged smoke
   CI-gated (templates absent locally), template archive layout unverified
   offline.
-- **T1 follow-up (oracle reconciliation, found at T18):**
-  `tools/build_content.py` regenerates
-  `godot/content/presentation/symbols.json` without the Plan 2 `sprite`/`tint`
-  columns, so Python oracle
-  `tests/test_content_pack.py::test_generation_is_reproducible` fails
-  (`707 passed, 1 failed` at T18 closeout) and rewrites the file when run.
-  Update the generator to emit/preserve the presentation columns (or retire /
-  adjust the reproducibility test) before or during Plan 3; if pytest is run
-  before then, restore the committed file with
-  `git checkout -- godot/content/presentation/symbols.json`.
+- **T1 follow-up (oracle reconciliation, found at T18; RESOLVED in T18 fix
+  round 1):** `tools/build_content.py` now emits the Plan 2 `sprite`/`tint`
+  row columns (explicit map for ids 256–264 and 300–324; cycle for menaces
+  id ≥ 325) and state-variant `tint` for
+  `godot/content/presentation/symbols.json`, reproducing the committed file
+  byte-for-byte. Python oracle
+  `tests/test_content_pack.py::test_generation_is_reproducible` passes and the
+  full suite measured `708 passed` (the T18 closeout run had `707 passed,
+  1 failed` before this generator fix). No manual restore of `symbols.json`
+  is needed.
 - **T18:** none recorded from review at handoff.

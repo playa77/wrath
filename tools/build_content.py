@@ -1,4 +1,4 @@
-# Version: 0.2.0 | 2026-12-31
+# Version: 0.2.0 | 2027-01-01
 """Reproducibly transcribe normative tables; run from any working directory."""
 
 import json
@@ -10,6 +10,59 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "godot/content"
 TECH = (ROOT / "docs/technical_specification.md").read_text(encoding="utf-8")
 DESIGN = (ROOT / "docs/design_document.md").read_text(encoding="utf-8")
+
+# Plan 2 T1 presentation-only columns for symbols.json (sprite path relative to
+# the Kenney asset root, tint color token). Menaces (id >= 325) cycle the
+# micro-roguelike tiles and tints by index (id - 325).
+SPRITE_ROOT = "res://assets/kenney/"
+EXPLICIT_SPRITES = {
+    256: ("items/genericItem_color_001.png", "trail"),
+    257: ("items/genericItem_color_002.png", "blood"),
+    258: ("items/genericItem_color_003.png", "ok"),
+    259: ("items/genericItem_color_004.png", "jungle"),
+    260: ("items/genericItem_color_005.png", "gloom"),
+    261: ("items/genericItem_color_006.png", "rare"),
+    262: ("microroguelike/tile_0008.png", "badlands"),
+    263: ("microroguelike/tile_0009.png", "lens_glow"),
+    264: ("microroguelike/tile_0010.png", "ash"),
+    300: ("isometriclandscape/landscapeTiles_014.png", "trail"),
+    301: ("isometriclandscape/landscapeTiles_081.png", "badlands"),
+    302: ("isometriclandscape/landscapeTiles_013.png", "fen"),
+    303: ("isometriclandscape/landscapeTiles_041.png", "stone"),
+    304: ("isometriclandscape/landscapeTiles_044.png", "water"),
+    305: ("isometriclandscape/landscapeTiles_066.png", "water"),
+    306: ("isometriclandscape/landscapeTiles_020.png", "lava"),
+    307: ("isometriclandscape/landscapeTiles_027.png", "stone"),
+    308: ("isometriclandscape/landscapeTiles_003.png", "stone_dark"),
+    309: ("isometric_buildings/buildingTiles_005.png", "trail"),
+    310: ("isometric_buildings/buildingTiles_007.png", "brass"),
+    311: ("isometric_buildings/buildingTiles_016.png", "gunmetal"),
+    312: ("isometric_buildings/buildingTiles_001.png", "brass"),
+    313: ("isometric_buildings/buildingTiles_008.png", "stone"),
+    314: ("isometric_buildings/buildingTiles_015.png", "gunmetal"),
+    315: ("isometric_buildings/buildingTiles_011.png", "stone"),
+    316: ("isometric_buildings/buildingTiles_012.png", "brass"),
+    317: ("isometric_buildings/buildingTiles_017.png", "parchment"),
+    318: ("isometric_buildings/buildingTiles_019.png", "warn"),
+    319: ("isometric_buildings/buildingTiles_020.png", "gore"),
+    320: ("isometric_buildings/buildingTiles_022.png", "sun_gold"),
+    321: ("isometric_buildings/buildingTiles_002.png", "brass"),
+    322: ("isometric_buildings/buildingTiles_004.png", "ok"),
+    323: ("isometric_buildings/buildingTiles_009.png", "lava"),
+    324: ("isometric_buildings/buildingTiles_010.png", "rare"),
+}
+MENACE_TINTS = [
+    "hide",
+    "jungle",
+    "fen",
+    "basalt",
+    "ember",
+    "lava",
+    "gloom",
+    "hollow",
+    "gore",
+    "rare",
+]
 
 
 def section(text, start, end):
@@ -547,8 +600,26 @@ def main():
             }
         if len(row) > 4 and "+M" in row[4]:
             states["mummified"] = {"fg": "ash"}
+        for variant in states.values():
+            if "fg" in variant:
+                variant["tint"] = variant["fg"]
+        if n in EXPLICIT_SPRITES:
+            rel, tint = EXPLICIT_SPRITES[n]
+        else:
+            idx = n - 325
+            rel = "microroguelike/tile_%04d.png" % (idx % 8)
+            tint = MENACE_TINTS[idx % 10]
         symbols.append(
-            dict(id=n, name=row[1], glyph=glyph, fg=fg, bg="ink", states=states)
+            dict(
+                id=n,
+                name=row[1],
+                glyph=glyph,
+                fg=fg,
+                bg="ink",
+                states=states,
+                sprite=SPRITE_ROOT + rel,
+                tint=tint,
+            )
         )
     menace_symbols = [s for s in symbols if s["id"] >= 325]
     for row, sym in zip(menaces, menace_symbols):
