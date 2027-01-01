@@ -12,22 +12,29 @@
       "bg": "ink",
       "states": {
         "sleeping": {
-          "fg": "sleep"
+          "fg": "sleep",
+          "tint": "sleep"
         },
         "down": {
-          "fg": "warn"
+          "fg": "warn",
+          "tint": "warn"
         },
         "unconscious": {
-          "fg": "bad"
+          "fg": "bad",
+          "tint": "bad"
         },
         "dead": {
           "glyph": "%",
-          "fg": "gore"
+          "fg": "gore",
+          "tint": "gore"
         },
         "hollowed": {
-          "fg": "hollow"
+          "fg": "hollow",
+          "tint": "hollow"
         }
-      }
+      },
+      "sprite": "res://assets/kenney/items/genericItem_color_001.png",
+      "tint": "trail"
     },
     {
       "id": 257,
@@ -37,22 +44,29 @@
       "bg": "ink",
       "states": {
         "sleeping": {
-          "fg": "sleep"
+          "fg": "sleep",
+          "tint": "sleep"
         },
         "down": {
-          "fg": "warn"
+          "fg": "warn",
+          "tint": "warn"
         },
         "unconscious": {
-          "fg": "bad"
+          "fg": "bad",
+          "tint": "bad"
         },
         "dead": {
           "glyph": "%",
-          "fg": "gore"
+          "fg": "gore",
+          "tint": "gore"
         },
         "hollowed": {
-          "fg": "hollow"
+          "fg": "hollow",
+          "tint": "hollow"
         }
-      }
+      },
+      "sprite": "res://assets/kenney/items/genericItem_color_002.png",
+      "tint": "blood"
     },
     {
       "id": 258,
@@ -62,22 +76,29 @@
       "bg": "ink",
       "states": {
         "sleeping": {
-          "fg": "sleep"
+          "fg": "sleep",
+          "tint": "sleep"
         },
         "down": {
-          "fg": "warn"
+          "fg": "warn",
+          "tint": "warn"
         },
         "unconscious": {
-          "fg": "bad"
+          "fg": "bad",
+          "tint": "bad"
         },
         "dead": {
           "glyph": "%",
-          "fg": "gore"
+          "fg": "gore",
+          "tint": "gore"
         },
         "hollowed": {
-          "fg": "hollow"
+          "fg": "hollow",
+          "tint": "hollow"
         }
-      }
+      },
+      "sprite": "res://assets/kenney/items/genericItem_color_003.png",
+      "tint": "ok"
     },
     {
       "id": 259,
@@ -87,22 +108,29 @@
       "bg": "ink",
       "states": {
         "sleeping": {
-          "fg": "sleep"
+          "fg": "sleep",
+          "tint": "sleep"
         },
         "down": {
-          "fg": "warn"
+          "fg": "warn",
+          "tint": "warn"
         },
         "unconscious": {
-          "fg": "bad"
+          "fg": "bad",
+          "tint": "bad"
         },
         "dead": {
           "glyph": "%",
-          "fg": "gore"
+          "fg": "gore",
+          "tint": "gore"
         },
         "hollowed": {
-          "fg": "hollow"
+          "fg": "hollow",
+          "tint": "hollow"
         }
-      }
+      },
+      "sprite": "res://assets/kenney/items/genericItem_color_004.png",
+      "tint": "jungle"
     },
     {
       "id": 260,
@@ -112,22 +140,29 @@
       "bg": "ink",
       "states": {
         "sleeping": {
-          "fg": "sleep"
+          "fg": "sleep",
+          "tint": "sleep"
         },
         "down": {
-          "fg": "warn"
+          "fg": "warn",
+          "tint": "warn"
         },
         "unconscious": {
-          "fg": "bad"
+          "fg": "bad",
+          "tint": "bad"
         },
         "dead": {
           "glyph": "%",
-          "fg": "gore"
+          "fg": "gore",
+          "tint": "gore"
         },
         "hollowed": {
-          "fg": "hollow"
+          "fg": "hollow",
+          "tint": "hollow"
         }
-      }
+      },
+      "sprite": "res://assets/kenney/items/genericItem_color_005.png",
+      "tint": "gloom"
     },
     {
       "id": 261,
@@ -137,22 +172,29 @@
       "bg": "ink",
       "states": {
         "sleeping": {
-          "fg": "sleep"
+          "fg": "sleep",
+          "tint": "sleep"
         },
         "down": {
-          "fg": "warn"
+          "fg": "warn",
+          "tint": "warn"
         },
         "unconscious": {
-          "fg": "bad"
+          "fg": "bad",
+          "tint": "bad"
         },
         "dead": {
           "glyph": "%",
-          "fg": "gore"
+          "fg": "gore",
+          "tint": "gore"
         },
         "hollowed": {
-          "fg": "hollow"
+          "fg": "hollow",
+          "tint": "hollow"
         }
-      }
+      },
+      "sprite": "res://assets/kenney/items/genericItem_color_006.png",
+      "tint": "rare"
     },
     {
       "id": 262,
@@ -160,7 +202,9 @@
       "glyph": "Ω",
       "fg": "basalt",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0008.png",
+      "tint": "badlands"
     },
     {
       "id": 263,
@@ -168,7 +212,9 @@
       "glyph": "≈",
       "fg": "ash",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0009.png",
+      "tint": "lens_glow"
     },
     {
       "id": 264,
@@ -176,7 +222,9 @@
       "glyph": "π",
       "fg": "stone",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0010.png",
+      "tint": "ash"
     },
     {
       "id": 300,
@@ -184,7 +232,9 @@
       "glyph": ".",
       "fg": "jungle",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/isometriclandscape/landscapeTiles_014.png",
+      "tint": "trail"
     },
     {
       "id": 301,
@@ -192,7 +242,9 @@
       "glyph": ":",
       "fg": "basalt",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/isometriclandscape/landscapeTiles_081.png",
+      "tint": "badlands"
     },
     {
       "id": 302,
@@ -200,7 +252,9 @@
       "glyph": "≈",
       "fg": "fen",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/isometriclandscape/landscapeTiles_013.png",
+      "tint": "fen"
     },
     {
       "id": 303,
@@ -208,7 +262,9 @@
       "glyph": "▲",
       "fg": "stone_dark",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/isometriclandscape/landscapeTiles_041.png",
+      "tint": "stone"
     },
     {
       "id": 304,
@@ -216,7 +272,9 @@
       "glyph": "≈",
       "fg": "water",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/isometriclandscape/landscapeTiles_044.png",
+      "tint": "water"
     },
     {
       "id": 305,
@@ -224,7 +282,9 @@
       "glyph": "≈",
       "fg": "water",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/isometriclandscape/landscapeTiles_066.png",
+      "tint": "water"
     },
     {
       "id": 306,
@@ -232,7 +292,9 @@
       "glyph": "≈",
       "fg": "lava",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/isometriclandscape/landscapeTiles_020.png",
+      "tint": "lava"
     },
     {
       "id": 307,
@@ -240,7 +302,9 @@
       "glyph": ".",
       "fg": "stone",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/isometriclandscape/landscapeTiles_027.png",
+      "tint": "stone"
     },
     {
       "id": 308,
@@ -248,7 +312,9 @@
       "glyph": "█",
       "fg": "stone_dark",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/isometriclandscape/landscapeTiles_003.png",
+      "tint": "stone_dark"
     },
     {
       "id": 309,
@@ -256,7 +322,9 @@
       "glyph": "+",
       "fg": "brass",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/isometric_buildings/buildingTiles_005.png",
+      "tint": "trail"
     },
     {
       "id": 310,
@@ -264,7 +332,9 @@
       "glyph": "█",
       "fg": "stone_dark",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/isometric_buildings/buildingTiles_007.png",
+      "tint": "brass"
     },
     {
       "id": 311,
@@ -272,7 +342,9 @@
       "glyph": ">",
       "fg": "sun_gold",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/isometric_buildings/buildingTiles_016.png",
+      "tint": "gunmetal"
     },
     {
       "id": 312,
@@ -280,7 +352,9 @@
       "glyph": "_",
       "fg": "lens_glow",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/isometric_buildings/buildingTiles_001.png",
+      "tint": "brass"
     },
     {
       "id": 313,
@@ -288,7 +362,9 @@
       "glyph": "_",
       "fg": "gloom",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/isometric_buildings/buildingTiles_008.png",
+      "tint": "stone"
     },
     {
       "id": 314,
@@ -296,7 +372,9 @@
       "glyph": "/",
       "fg": "gunmetal",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/isometric_buildings/buildingTiles_015.png",
+      "tint": "gunmetal"
     },
     {
       "id": 315,
@@ -304,7 +382,9 @@
       "glyph": "&",
       "fg": "lens_glow",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/isometric_buildings/buildingTiles_011.png",
+      "tint": "stone"
     },
     {
       "id": 316,
@@ -312,7 +392,9 @@
       "glyph": "=",
       "fg": "brass",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/isometric_buildings/buildingTiles_012.png",
+      "tint": "brass"
     },
     {
       "id": 317,
@@ -320,7 +402,9 @@
       "glyph": "!",
       "fg": "parchment",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/isometric_buildings/buildingTiles_017.png",
+      "tint": "parchment"
     },
     {
       "id": 318,
@@ -328,7 +412,9 @@
       "glyph": "^",
       "fg": "bad",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/isometric_buildings/buildingTiles_019.png",
+      "tint": "warn"
     },
     {
       "id": 319,
@@ -336,7 +422,9 @@
       "glyph": "%",
       "fg": "gore",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/isometric_buildings/buildingTiles_020.png",
+      "tint": "gore"
     },
     {
       "id": 320,
@@ -344,7 +432,9 @@
       "glyph": "]",
       "fg": "parchment",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/isometric_buildings/buildingTiles_022.png",
+      "tint": "sun_gold"
     },
     {
       "id": 321,
@@ -352,7 +442,9 @@
       "glyph": "£",
       "fg": "trail",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/isometric_buildings/buildingTiles_002.png",
+      "tint": "brass"
     },
     {
       "id": 322,
@@ -360,7 +452,9 @@
       "glyph": "≡",
       "fg": "brass",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/isometric_buildings/buildingTiles_004.png",
+      "tint": "ok"
     },
     {
       "id": 323,
@@ -368,7 +462,9 @@
       "glyph": "⌂",
       "fg": "gunmetal",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/isometric_buildings/buildingTiles_009.png",
+      "tint": "lava"
     },
     {
       "id": 324,
@@ -376,7 +472,9 @@
       "glyph": "○",
       "fg": "gloom",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/isometric_buildings/buildingTiles_010.png",
+      "tint": "rare"
     },
     {
       "id": 325,
@@ -384,7 +482,9 @@
       "glyph": "s",
       "fg": "fen",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0000.png",
+      "tint": "hide"
     },
     {
       "id": 326,
@@ -392,7 +492,9 @@
       "glyph": "s",
       "fg": "jungle",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0001.png",
+      "tint": "jungle"
     },
     {
       "id": 327,
@@ -400,7 +502,9 @@
       "glyph": "s",
       "fg": "water",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0002.png",
+      "tint": "fen"
     },
     {
       "id": 328,
@@ -408,7 +512,9 @@
       "glyph": "b",
       "fg": "fen",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0003.png",
+      "tint": "basalt"
     },
     {
       "id": 329,
@@ -416,7 +522,9 @@
       "glyph": "s",
       "fg": "badlands",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0004.png",
+      "tint": "ember"
     },
     {
       "id": 330,
@@ -424,7 +532,9 @@
       "glyph": "r",
       "fg": "hide",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0005.png",
+      "tint": "lava"
     },
     {
       "id": 331,
@@ -434,9 +544,12 @@
       "bg": "ink",
       "states": {
         "mummified": {
-          "fg": "ash"
+          "fg": "ash",
+          "tint": "ash"
         }
-      }
+      },
+      "sprite": "res://assets/kenney/microroguelike/tile_0006.png",
+      "tint": "gloom"
     },
     {
       "id": 332,
@@ -444,7 +557,9 @@
       "glyph": "a",
       "fg": "hide",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0007.png",
+      "tint": "hollow"
     },
     {
       "id": 333,
@@ -452,7 +567,9 @@
       "glyph": "c",
       "fg": "gunmetal",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0000.png",
+      "tint": "gore"
     },
     {
       "id": 334,
@@ -460,7 +577,9 @@
       "glyph": "d",
       "fg": "jungle",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0001.png",
+      "tint": "rare"
     },
     {
       "id": 335,
@@ -468,7 +587,9 @@
       "glyph": "j",
       "fg": "hide",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0002.png",
+      "tint": "hide"
     },
     {
       "id": 336,
@@ -476,7 +597,9 @@
       "glyph": "k",
       "fg": "hide",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0003.png",
+      "tint": "jungle"
     },
     {
       "id": 337,
@@ -484,7 +607,9 @@
       "glyph": "t",
       "fg": "ash",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0004.png",
+      "tint": "fen"
     },
     {
       "id": 338,
@@ -492,7 +617,9 @@
       "glyph": "f",
       "fg": "fen",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0005.png",
+      "tint": "basalt"
     },
     {
       "id": 339,
@@ -500,7 +627,9 @@
       "glyph": "S",
       "fg": "jungle",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0006.png",
+      "tint": "ember"
     },
     {
       "id": 340,
@@ -508,7 +637,9 @@
       "glyph": "g",
       "fg": "hide",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0007.png",
+      "tint": "lava"
     },
     {
       "id": 341,
@@ -516,7 +647,9 @@
       "glyph": "w",
       "fg": "hide",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0000.png",
+      "tint": "gloom"
     },
     {
       "id": 342,
@@ -524,7 +657,9 @@
       "glyph": "l",
       "fg": "hide",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0001.png",
+      "tint": "hollow"
     },
     {
       "id": 343,
@@ -532,7 +667,9 @@
       "glyph": "B",
       "fg": "basalt",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0002.png",
+      "tint": "gore"
     },
     {
       "id": 344,
@@ -540,7 +677,9 @@
       "glyph": "A",
       "fg": "hide",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0003.png",
+      "tint": "rare"
     },
     {
       "id": 345,
@@ -548,7 +687,9 @@
       "glyph": "D",
       "fg": "hide",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0004.png",
+      "tint": "hide"
     },
     {
       "id": 346,
@@ -556,7 +697,9 @@
       "glyph": "m",
       "fg": "hide",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0005.png",
+      "tint": "jungle"
     },
     {
       "id": 347,
@@ -564,7 +707,9 @@
       "glyph": "L",
       "fg": "water",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0006.png",
+      "tint": "fen"
     },
     {
       "id": 348,
@@ -572,7 +717,9 @@
       "glyph": "C",
       "fg": "water",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0007.png",
+      "tint": "basalt"
     },
     {
       "id": 349,
@@ -582,9 +729,12 @@
       "bg": "ink",
       "states": {
         "mummified": {
-          "fg": "ash"
+          "fg": "ash",
+          "tint": "ash"
         }
-      }
+      },
+      "sprite": "res://assets/kenney/microroguelike/tile_0000.png",
+      "tint": "ember"
     },
     {
       "id": 350,
@@ -594,9 +744,12 @@
       "bg": "ink",
       "states": {
         "mummified": {
-          "fg": "ash"
+          "fg": "ash",
+          "tint": "ash"
         }
-      }
+      },
+      "sprite": "res://assets/kenney/microroguelike/tile_0001.png",
+      "tint": "lava"
     },
     {
       "id": 351,
@@ -604,7 +757,9 @@
       "glyph": "e",
       "fg": "rare",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0002.png",
+      "tint": "gloom"
     },
     {
       "id": 352,
@@ -612,7 +767,9 @@
       "glyph": "s",
       "fg": "fen",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0003.png",
+      "tint": "hollow"
     },
     {
       "id": 353,
@@ -620,7 +777,9 @@
       "glyph": "x",
       "fg": "fen",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0004.png",
+      "tint": "gore"
     },
     {
       "id": 354,
@@ -628,7 +787,9 @@
       "glyph": "c",
       "fg": "water",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0005.png",
+      "tint": "rare"
     },
     {
       "id": 355,
@@ -636,7 +797,9 @@
       "glyph": "D",
       "fg": "basalt",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0006.png",
+      "tint": "hide"
     },
     {
       "id": 356,
@@ -644,7 +807,9 @@
       "glyph": "B",
       "fg": "lava",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0007.png",
+      "tint": "jungle"
     },
     {
       "id": 357,
@@ -652,7 +817,9 @@
       "glyph": "G",
       "fg": "basalt",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0000.png",
+      "tint": "fen"
     },
     {
       "id": 358,
@@ -660,7 +827,9 @@
       "glyph": "e",
       "fg": "rare",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0001.png",
+      "tint": "basalt"
     },
     {
       "id": 359,
@@ -668,7 +837,9 @@
       "glyph": "E",
       "fg": "gloom",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0002.png",
+      "tint": "ember"
     },
     {
       "id": 360,
@@ -676,7 +847,9 @@
       "glyph": "c",
       "fg": "basalt",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0003.png",
+      "tint": "lava"
     },
     {
       "id": 361,
@@ -684,7 +857,9 @@
       "glyph": "p",
       "fg": "gloom",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0004.png",
+      "tint": "gloom"
     },
     {
       "id": 362,
@@ -692,7 +867,9 @@
       "glyph": "i",
       "fg": "rare",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0005.png",
+      "tint": "hollow"
     },
     {
       "id": 363,
@@ -702,9 +879,12 @@
       "bg": "ink",
       "states": {
         "mummified": {
-          "fg": "ash"
+          "fg": "ash",
+          "tint": "ash"
         }
-      }
+      },
+      "sprite": "res://assets/kenney/microroguelike/tile_0006.png",
+      "tint": "gore"
     },
     {
       "id": 364,
@@ -712,7 +892,9 @@
       "glyph": "w",
       "fg": "stone",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0007.png",
+      "tint": "rare"
     },
     {
       "id": 365,
@@ -720,7 +902,9 @@
       "glyph": "D",
       "fg": "water",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0000.png",
+      "tint": "hide"
     },
     {
       "id": 366,
@@ -728,7 +912,9 @@
       "glyph": "A",
       "fg": "basalt",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0001.png",
+      "tint": "jungle"
     },
     {
       "id": 367,
@@ -736,7 +922,9 @@
       "glyph": "S",
       "fg": "basalt",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0002.png",
+      "tint": "fen"
     },
     {
       "id": 368,
@@ -744,7 +932,9 @@
       "glyph": "R",
       "fg": "hide",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0003.png",
+      "tint": "basalt"
     },
     {
       "id": 369,
@@ -752,7 +942,9 @@
       "glyph": "M",
       "fg": "hide",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0004.png",
+      "tint": "ember"
     },
     {
       "id": 370,
@@ -760,7 +952,9 @@
       "glyph": "H",
       "fg": "basalt",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0005.png",
+      "tint": "lava"
     },
     {
       "id": 371,
@@ -768,7 +962,9 @@
       "glyph": "H",
       "fg": "jungle",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0006.png",
+      "tint": "gloom"
     },
     {
       "id": 372,
@@ -776,7 +972,9 @@
       "glyph": "T",
       "fg": "trail",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0007.png",
+      "tint": "hollow"
     },
     {
       "id": 393,
@@ -784,7 +982,9 @@
       "glyph": "c",
       "fg": "gore",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0004.png",
+      "tint": "gore"
     },
     {
       "id": 373,
@@ -792,7 +992,9 @@
       "glyph": "r",
       "fg": "stone",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0000.png",
+      "tint": "gore"
     },
     {
       "id": 374,
@@ -800,7 +1002,9 @@
       "glyph": "D",
       "fg": "gore",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0001.png",
+      "tint": "rare"
     },
     {
       "id": 375,
@@ -808,7 +1012,9 @@
       "glyph": "&",
       "fg": "gore",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0002.png",
+      "tint": "hide"
     },
     {
       "id": 376,
@@ -816,7 +1022,9 @@
       "glyph": "&",
       "fg": "lava",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0003.png",
+      "tint": "jungle"
     },
     {
       "id": 377,
@@ -826,9 +1034,12 @@
       "bg": "ink",
       "states": {
         "mummified": {
-          "fg": "ash"
+          "fg": "ash",
+          "tint": "ash"
         }
-      }
+      },
+      "sprite": "res://assets/kenney/microroguelike/tile_0004.png",
+      "tint": "fen"
     },
     {
       "id": 378,
@@ -838,9 +1049,12 @@
       "bg": "ink",
       "states": {
         "mummified": {
-          "fg": "ash"
+          "fg": "ash",
+          "tint": "ash"
         }
-      }
+      },
+      "sprite": "res://assets/kenney/microroguelike/tile_0005.png",
+      "tint": "basalt"
     },
     {
       "id": 379,
@@ -848,7 +1062,9 @@
       "glyph": "h",
       "fg": "water",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0006.png",
+      "tint": "ember"
     },
     {
       "id": 380,
@@ -856,7 +1072,9 @@
       "glyph": "H",
       "fg": "water",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0007.png",
+      "tint": "lava"
     },
     {
       "id": 381,
@@ -864,7 +1082,9 @@
       "glyph": "B",
       "fg": "gore",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0000.png",
+      "tint": "gloom"
     },
     {
       "id": 382,
@@ -872,7 +1092,9 @@
       "glyph": "A",
       "fg": "gore",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0001.png",
+      "tint": "hollow"
     },
     {
       "id": 383,
@@ -880,7 +1102,9 @@
       "glyph": "A",
       "fg": "gore",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0002.png",
+      "tint": "gore"
     },
     {
       "id": 384,
@@ -888,7 +1112,9 @@
       "glyph": "K",
       "fg": "gore",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0003.png",
+      "tint": "rare"
     },
     {
       "id": 385,
@@ -896,7 +1122,9 @@
       "glyph": "n",
       "fg": "lava",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0004.png",
+      "tint": "hide"
     },
     {
       "id": 386,
@@ -904,7 +1132,9 @@
       "glyph": "b",
       "fg": "lava",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0005.png",
+      "tint": "jungle"
     },
     {
       "id": 387,
@@ -912,7 +1142,9 @@
       "glyph": "s",
       "fg": "lava",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0006.png",
+      "tint": "fen"
     },
     {
       "id": 388,
@@ -920,7 +1152,9 @@
       "glyph": "x",
       "fg": "ash",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0007.png",
+      "tint": "basalt"
     },
     {
       "id": 389,
@@ -928,7 +1162,9 @@
       "glyph": "x",
       "fg": "gloom",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0000.png",
+      "tint": "ember"
     },
     {
       "id": 390,
@@ -936,7 +1172,9 @@
       "glyph": "c",
       "fg": "gloom",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0001.png",
+      "tint": "lava"
     },
     {
       "id": 391,
@@ -944,7 +1182,9 @@
       "glyph": "T",
       "fg": "fen",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0002.png",
+      "tint": "gloom"
     },
     {
       "id": 392,
@@ -952,7 +1192,9 @@
       "glyph": "s",
       "fg": "bad",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0003.png",
+      "tint": "hollow"
     },
     {
       "id": 394,
@@ -960,7 +1202,9 @@
       "glyph": "s",
       "fg": "lens_glow",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0005.png",
+      "tint": "rare"
     },
     {
       "id": 395,
@@ -968,7 +1212,9 @@
       "glyph": "o",
       "fg": "ember",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0006.png",
+      "tint": "hide"
     },
     {
       "id": 396,
@@ -976,7 +1222,9 @@
       "glyph": "P",
       "fg": "sun_gold",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0007.png",
+      "tint": "jungle"
     },
     {
       "id": 397,
@@ -984,7 +1232,9 @@
       "glyph": "c",
       "fg": "sun_gold",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0000.png",
+      "tint": "fen"
     },
     {
       "id": 398,
@@ -992,7 +1242,9 @@
       "glyph": "L",
       "fg": "trail",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0001.png",
+      "tint": "basalt"
     },
     {
       "id": 399,
@@ -1000,7 +1252,9 @@
       "glyph": "V",
       "fg": "gunmetal",
       "bg": "ink",
-      "states": {}
+      "states": {},
+      "sprite": "res://assets/kenney/microroguelike/tile_0002.png",
+      "tint": "ember"
     },
     {
       "id": 400,
@@ -1010,9 +1264,12 @@
       "bg": "ink",
       "states": {
         "mummified": {
-          "fg": "ash"
+          "fg": "ash",
+          "tint": "ash"
         }
-      }
+      },
+      "sprite": "res://assets/kenney/microroguelike/tile_0003.png",
+      "tint": "lava"
     },
     {
       "id": 401,
@@ -1022,9 +1279,12 @@
       "bg": "ink",
       "states": {
         "mummified": {
-          "fg": "ash"
+          "fg": "ash",
+          "tint": "ash"
         }
-      }
+      },
+      "sprite": "res://assets/kenney/microroguelike/tile_0004.png",
+      "tint": "gloom"
     },
     {
       "id": 402,
@@ -1034,9 +1294,12 @@
       "bg": "ink",
       "states": {
         "mummified": {
-          "fg": "ash"
+          "fg": "ash",
+          "tint": "ash"
         }
-      }
+      },
+      "sprite": "res://assets/kenney/microroguelike/tile_0005.png",
+      "tint": "hollow"
     }
   ]
 }
