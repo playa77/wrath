@@ -1,4 +1,0 @@
-session.new
-adv.learn_feat {"member": 2}
-adv.learn_feat {"member": 3}
-adv.learn_feat {"member": 2, "feat_id": null}

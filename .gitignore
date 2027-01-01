@@ -1,14 +1,4 @@
-# Version: 0.2.0 | 2026-11-02
-__pycache__/
-*.py[cod]
-*.egg-info/
-.pytest_cache/
-.venv/
+# Version: 0.3.0 | 2027-01-01
 build/
-dist/
-userdata/
-.coverage
-htmlcov/
-coverage.json
 .worktrees/
 .superagent/
