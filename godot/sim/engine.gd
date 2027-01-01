@@ -56,6 +56,10 @@ var rng: Rng
 var data: Dictionary
 var rules: Dictionary
 var items: Dictionary
+## Raw loaded content documents keyed by relative path, mirroring Python
+## regs.files (combat.treasure reads world/encounters_tables.json).
+## Populated by build_engine; low-level _init callers keep {}.
+var regs: Dictionary = {}
 var seed := 0
 var event_log: Array = []
 ## The verb being dispatched (Python's self.current_verb); interim
@@ -168,6 +172,7 @@ static func build_engine(seed: int, home: String = "") -> EngineScript:
 		placeholder, rng_engine, data, _make_sinks(paths, regs)
 	)
 	engine.seed = seed
+	engine.regs = regs
 	engine.home = paths.home
 	# Python: {k: v for k, v in asdict(cfg).items() if k != "path"} then
 	# ["version"] = version("cradle-wrath") — key order is save-format contract.
