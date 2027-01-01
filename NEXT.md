@@ -21,7 +21,7 @@ oracle* during development and is removed only in a later phase (Plan 3).
 
 - You are on branch **`godot-parity`** (PR #5 open; worktree `.worktrees/godot-parity`). HEAD at handoff: `60cd8b4` (T28 merged).
 - **Plan 1 complete — Done & merged: Tasks 1–28 of 28 — Plan 1 (engine parity) COMPLETE on branch `godot-parity` (PR #5 open).** All 28 tasks merged (foundations, determinism kernel, content loader/audit, test runner, CI job, transactional engine core, persistence + save I/O, journey harness, sim_cli, cross-engine parity driver, CI parity job, all 14 directors, golden parity gate, economy properties, audits, docs closeout). Godot suite `28 files, 257 passed, 0 failures` (~3 min incl golden replays, zero SCRIPT ERROR); Python oracle `708 passed`; content-check OK; parity 13 scripts `PARITY OK` (`13..26` except 17); golden gate: good/evil/tribunal/site_reset ×3 match `golden/hashes.json` (rng+events), `advanced_training` matched Python-oracle hashes `62fc29c2…`/`0a4f4093…`, moves 2538, phase/menu post; perf 134.74s ≤ 300s. Evidence: `docs/verification_audit.md` "Godot engine parity (Plan 1)".
-- **Next action:** after the operator reviews/merges PR #5 (https://github.com/playa77/wrath/pull/5) into main, write **Plan 2** (presentation/platform, spec phases 4–5) with the `writing-plans` skill using `docs/superagent/plans/PLAN2_README.md` and §8 below. Nothing remains in Plan 1 except the final whole-branch review being dispatched.
+- **Next action:** after the operator reviews/merges PR #5 (https://github.com/playa77/wrath/pull/5) into main, write **Plan 2** (presentation/platform, spec phases 4–5) with the `writing-plans` skill using `docs/superagent/plans/PLAN2_README.md` and §8 below. Final whole-branch code review: Approved for merge (no Critical/Important findings; deferred minors triaged as acceptable follow-ups). Plan 1 is complete; next step is operator merge of PR #5 followed by Plan 2.
 - All Plan 1 work is on `godot-parity`; `main` carries merged PR #4 (Tasks 1–10 + bundle content path fixes `096f3b4`, `83a6579`).
 
 ---
@@ -367,7 +367,7 @@ or breaks parity:
 
 ## 6. Carry-notes for Plan 1 tasks (T10 → T28) — all done
 
-**Plan 1 is complete (Tasks 1–28 merged).** The final whole-branch review is still pending; triage its findings here (and in the deferred-minors list below) if any are recorded later.
+**Plan 1 is complete (Tasks 1–28 merged).** Final whole-branch review completed: Approved for merge, no Critical/Important findings; all deferred minors triaged as acceptable follow-ups (none merge-blocking). No fix wave was required.
 
 Read the plan's task text for each; these are additions from earlier reviews:
 
@@ -480,7 +480,7 @@ Read the plan's task text for each; these are additions from earlier reviews:
 - **T28 (closeout)**: update `docs/verification_audit.md` with measured
   evidence, check off spec §9 phase gates, write `PLAN2_README.md` describing
   the as-built engine surface for Plan 2's author.
-- **Deferred minors list** (Plan 1 complete — final whole-branch review pending, triage findings if any are recorded later; T1–T26 items remain for future cleanup/Plan 2):
+- **Deferred minors list** (Plan 1 complete — final whole-branch review Approved for merge; all deferred minors triaged as acceptable follow-ups, T1–T27 items remain for future cleanup/Plan 2):
   - T1: CI `godot-verify` lacks `timeout-minutes:`; runtime errors in tests
     count as passed (structural).
   - T3: unknown-group error selection order (multi-bad-file pack, theoretical);
@@ -544,7 +544,7 @@ Read the plan's task text for each; these are additions from earlier reviews:
     (out-of-envelope); duplicate header violations in collect-all; 11/15
     families lack seeded corruptions; **VERBS const must reconcile with
     commands.gd after T10**.
-  - T1–T26 deferred minors remain for future cleanup / Plan 2. Plan 1 is complete; final whole-branch review pending — triage its findings if any are recorded later.
+  - T1–T27 deferred minors remain for future cleanup / Plan 2. Plan 1 is complete; final whole-branch review Approved for merge — all deferred minors triaged as acceptable follow-ups.
 - **Answers already given (do not re-derive)**:
   - `godot/sim/mt19937.gd` as committed is authoritative over the plan text.
   - Content loader uses `JSON.parse()` instance method (not `parse_string`) so
