@@ -1,10 +1,12 @@
 # Version: 0.2.0 | 2026-12-31
-## Contract + purity audits for the engine-core port (Task 10), ported from
+## Contract audits for the engine-core port (Task 10), ported from
 ## tests/test_contracts.py: the closed verb vocabulary, the per-verb phase
 ## sets and handler paths enumerated from commands.py, bad-envelope
 ## rejections at both the validate and dispatch levels (byte-exact reasons,
 ## zero draws consumed, state byte-identical), rollback atomicity on a
-## not-yet-ported verb, event-log bounding, and the sim purity scan.
+## not-yet-ported verb, and event-log bounding. (The T10 sim purity scan
+## moved to test_audits.gd, where it covers the full sim tree incl.
+## directors; see Task 27 fix round 1.)
 ##
 ## ERROR event reasons: dispatch maps the record reason through
 ## Engine.text() exactly like core.py, so with the shipped pack the
@@ -411,86 +413,6 @@ func test_state_clone_project_invariants() -> void:
 		Errors.invariant("Game aggregate invariant failed"),
 		"hp above max breaches"
 	)
-
-# --- purity scan -------------------------------------------------------------
-
-
-## Recursive res://sim walk for .gd sources (the purity domain).
-func _collect_gd(path: String, out: Array) -> void:
-	var dir := DirAccess.open(path)
-	if dir == null:
-		return
-	dir.list_dir_begin()
-	var entry := dir.get_next()
-	while entry != "":
-		var full := path + "/" + entry
-		if dir.current_is_dir():
-			if entry != "." and entry != "..":
-				_collect_gd(full, out)
-		elif entry.ends_with(".gd"):
-			out.append(full)
-		entry = dir.get_next()
-	dir.list_dir_end()
-
-
-func test_sim_purity() -> void:
-	# ADR-1 / D-2 / C-6: the sim layer is a pure RefCounted library — no
-	# scene tree, no engine singletons, no wall clock, no scene preloads,
-	# and no raw int division outside the py_div helpers. Best-effort by
-	# design: manual review remains the real gate. The "Engine." check is
-	# boundary-aware so the port's CradleEngine class name does not
-	# false-positive.
-	var files: Array = []
-	_collect_gd("res://sim", files)
-	t.is_true(files.size() >= 11, "the scan sees every sim source (found " + str(files.size()) + ")")
-	for f in files:
-		var text := FileAccess.get_file_as_string(f)
-		t.is_true(text != "", f + " is readable")
-		for token in [
-			"extends Node",
-			"extends Control",
-			"get_tree(",
-			"get_node(",
-			"Input.",
-			"Time.",
-			"SceneTree",
-			'preload("res://scenes',
-			"OS.",
-		]:
-			if text.contains(token):
-				t.fail(f + " contains forbidden token '" + token + "'")
-		var at := text.find("Engine.")
-		while at != -1:
-			# Boundary exception: the preceding characters complete the
-			# match into the port's own CradleEngine class name ("Engine."
-			# is that name's tail, its prefix "Cradle" sits right before it).
-			var cradle := at >= 6 and text.substr(at - 6, 6) == "Cradle"
-			if not cradle:
-				t.fail(f + " contains forbidden token 'Engine.' (the engine singleton)")
-			at = text.find("Engine.", at + 1)
-		_check_division(f, text)
-
-
-## The raw-int-division audit: the plan's regex flags any unannotated `/`
-## between value-like neighbours. Comment lines are whitelisted, and so is
-## the line directly after @warning_ignore("integer_division") — the
-## annotation py_compat.py_div carries for its deliberate raw division.
-func _check_division(f: String, text: String) -> void:
-	var re := RegEx.create_from_string("[^_a-zA-Z\"][a-zA-Z_0-9)\\]]\\s*\\/\\s*[a-zA-Z_0-9(]")
-	var lines := text.split("\n")
-	var annotated := false
-	for i in lines.size():
-		var stripped := lines[i].strip_edges()
-		if stripped.begins_with('@warning_ignore("integer_division")'):
-			annotated = true
-			continue
-		if stripped.begins_with("#"):
-			continue
-		if annotated:
-			annotated = false
-			continue
-		if re.search(lines[i]) != null:
-			t.fail(f + ":" + str(i + 1) + " raw int division outside py_div/py_floor_div: " + stripped)
 
 # --- malformed-argument type safety (review round 1) ------------------------
 
