@@ -26,6 +26,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Python package
+        run: python -m pip install -e ".[dev]"
       - name: Install Godot 4.8
         run: |
           curl -L -o godot.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
@@ -34,3 +39,7 @@ jobs:
           ./Godot_v4.8-stable_linux.x86_64 --version
       - name: Headless test suite
         run: ./Godot_v4.8-stable_linux.x86_64 --headless --path godot -s res://tests/harness/run_tests.gd
+      - name: Cross-engine parity
+        env:
+          GODOT: ./Godot_v4.8-stable_linux.x86_64
+        run: python tools/parity.py

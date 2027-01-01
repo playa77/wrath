@@ -59,6 +59,146 @@ func test_event_stream_hash_matches_phase1_gate() -> void:
 	)
 
 
+func test_dumps_int_keys_numeric_order_and_decimal_strings() -> void:
+	# CPython json.dumps(v, sort_keys=True, separators=(",", ":")):
+	# int keys sort numerically and emit as quoted decimal strings.
+	var d: Dictionary = {}
+	d[10] = true
+	d[2] = false
+	t.eq(
+		PyJson.dumps(d), '{"2":false,"10":true}',
+		"int keys numeric order 2 before 10"
+	)
+	var multi: Dictionary = {}
+	multi[10] = "ten"
+	multi[2] = "two"
+	multi[-1] = "neg"
+	t.eq(
+		PyJson.dumps(multi), '{"-1":"neg","2":"two","10":"ten"}',
+		"negative and multi-digit int keys sort numerically"
+	)
+	# The same content with string keys keeps lexicographic order (10 < 2).
+	var lexical: Dictionary = {}
+	lexical["10"] = "ten"
+	lexical["2"] = "two"
+	t.eq(
+		PyJson.dumps(lexical), '{"10":"ten","2":"two"}',
+		"string keys stay lexicographic: 10 before 2"
+	)
+	# Nested int-keyed dicts sort recursively at every depth.
+	var inner: Dictionary = {}
+	inner[10] = true
+	inner[2] = false
+	var item: Dictionary = {}
+	item[3] = "c"
+	item[1] = "a"
+	var nested: Dictionary = {}
+	nested["outer"] = inner
+	nested["list"] = [item]
+	t.eq(
+		PyJson.dumps(nested),
+		'{"list":[{"1":"a","3":"c"}],"outer":{"2":false,"10":true}}',
+		"nested int-key dicts sort numerically at every depth"
+	)
+
+
+func test_dumps_bool_keys_sort_false_before_true() -> void:
+	# Python bools are ints for key ordering, and CPython's encoder emits
+	# bool keys as the quoted strings "false" / "true".
+	var b: Dictionary = {}
+	b[true] = 1
+	b[false] = 2
+	t.eq(PyJson.dumps(b), '{"false":2,"true":1}', "bool keys False before True")
+	var b2: Dictionary = {}
+	b2[false] = "no"
+	b2[true] = "yes"
+	t.eq(
+		PyJson.dumps(b2), '{"false":"no","true":"yes"}',
+		"bool keys emit quoted lowercase false/true"
+	)
+
+
+func test_dumps_string_keys_unchanged() -> void:
+	var d: Dictionary = {}
+	d["b"] = 1
+	d["a"] = 2
+	d["10"] = 3
+	d["2"] = 4
+	t.eq(
+		PyJson.dumps(d), '{"10":3,"2":4,"a":2,"b":1}',
+		"string-key dict output unchanged (lexicographic sort)"
+	)
+
+
+func test_dumps_fallback_mixed_keys_deterministic_and_type_safe() -> void:
+	# Mixed str/int keys are a Python TypeError and outside the payload
+	# domain; _dumps_dict reports via push_error and routes here. The helper
+	# itself stays silent so this test keeps the runner output pristine.
+	var forward: Dictionary = {}
+	forward[1] = "a"
+	forward["1"] = "b"
+	forward["z"] = "c"
+	var reverse: Dictionary = {}
+	reverse["z"] = "c"
+	reverse["1"] = "b"
+	reverse[1] = "a"
+	var out_forward: Variant = PyJson._dumps_fallback_dict(
+		forward, forward.keys()
+	)
+	var out_reverse: Variant = PyJson._dumps_fallback_dict(
+		reverse, reverse.keys()
+	)
+	t.eq(
+		typeof(out_forward), TYPE_STRING,
+		"mixed fallback returns String without typed-conversion error"
+	)
+	t.eq(
+		typeof(out_reverse), TYPE_STRING,
+		"reversed mixed fallback returns String without typed-conversion error"
+	)
+	t.eq(
+		out_forward, out_reverse,
+		"mixed fallback deterministic independent of insertion order"
+	)
+	t.eq(
+		out_forward, '{"1":"a","1":"b","z":"c"}',
+		"mixed fallback expected deterministic order"
+	)
+
+
+func test_dumps_fallback_float_keys_deterministic_and_type_safe() -> void:
+	# Float keys are outside the canonical payload domain and take the same
+	# deterministic fallback without crashing.
+	var forward: Dictionary = {}
+	forward[2.5] = "y"
+	forward[1.5] = "x"
+	var reverse: Dictionary = {}
+	reverse[1.5] = "x"
+	reverse[2.5] = "y"
+	var out_forward: Variant = PyJson._dumps_fallback_dict(
+		forward, forward.keys()
+	)
+	var out_reverse: Variant = PyJson._dumps_fallback_dict(
+		reverse, reverse.keys()
+	)
+	t.eq(
+		typeof(out_forward), TYPE_STRING,
+		"float-key fallback returns String without typed-conversion error"
+	)
+	t.eq(
+		typeof(out_reverse), TYPE_STRING,
+		"reversed float-key fallback returns String without typed-conversion error"
+	)
+	t.eq(
+		out_forward, out_reverse,
+		"float-key fallback deterministic independent of insertion order"
+	)
+	t.eq(
+		out_forward, '{"1.5":"x","2.5":"y"}',
+		"float-key fallback expected deterministic order"
+	)
+
+
 ## Godot's JSON parser types every parsed number as float, and the generator
 ## emits int-only payloads (floats are banned from the parity domain), so
 ## every float below is an int that lost its type in JSON transit; all

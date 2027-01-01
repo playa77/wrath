@@ -1,0 +1,35 @@
+session.new
+chr.add {"member": 1}
+chr.add {"member": 2}
+chr.add {"member": 3}
+chr.add {"member": 4}
+chr.add {"member": 5}
+chr.add {"member": 6}
+post.use_feat {"member": 2, "feat": 1, "target": 1}
+post.infirmary
+post.use_feat {"member": 2}
+credit.withdraw {"member": 3, "amount": 1000}
+adv.learn_feat {"member": 3, "feat_id": 13}
+post.leave
+trail.perform {"member": 2, "feat": 1}
+trail.move {"dir": "S"}
+trail.move {"dir": "N"}
+post.leave
+trail.move {"dir": "S"}
+trail.move {"dir": "N"}
+post.leave
+trail.move {"dir": "S"}
+trail.move {"dir": "N"}
+post.leave
+trail.move {"dir": "S"}
+trail.move {"dir": "N"}
+post.leave
+trail.move {"dir": "S"}
+enc.fight
+{"verb": "cmb.feat", "actor": 1, "args": {"feat_id": 5, "target_rank": 1}}
+{"verb": "cmb.feat", "actor": 2, "args": {"feat_id": 1, "target_member": 1}}
+{"verb": "cmb.feat", "actor": 3, "args": {"feat_id": 13}}
+{"verb": "cmb.feat", "actor": 4, "args": {"feat_id": 52}}
+{"verb": "cmb.parry", "actor": 5, "args": {}}
+{"verb": "cmb.feat", "actor": 6, "args": {"feat_id": 55}}
+menu.return

@@ -1,0 +1,232 @@
+{
+  "adv.learn_feat": [
+    "post"
+  ],
+  "adv.train": [
+    "post"
+  ],
+  "adv.train_skill": [
+    "post"
+  ],
+  "chr.accept": [
+    "post"
+  ],
+  "chr.add": [
+    "post"
+  ],
+  "chr.begin_recruit": [
+    "post"
+  ],
+  "chr.designate_auto": [
+    "post"
+  ],
+  "chr.drop": [
+    "post"
+  ],
+  "chr.list": [
+    "post"
+  ],
+  "chr.pick_profession": [
+    "post"
+  ],
+  "chr.pick_strain": [
+    "post"
+  ],
+  "chr.purge": [
+    "post"
+  ],
+  "chr.reject": [
+    "post"
+  ],
+  "chr.rename": [
+    "post"
+  ],
+  "cmb.aim": [
+    "combat"
+  ],
+  "cmb.attack": [
+    "combat"
+  ],
+  "cmb.config": [
+    "combat"
+  ],
+  "cmb.feat": [
+    "combat"
+  ],
+  "cmb.fire": [
+    "combat"
+  ],
+  "cmb.lunge": [
+    "combat"
+  ],
+  "cmb.parry": [
+    "combat"
+  ],
+  "cmb.rank": [
+    "combat"
+  ],
+  "cmb.redo": [
+    "combat"
+  ],
+  "cmb.slash": [
+    "combat"
+  ],
+  "cmb.thrust": [
+    "combat"
+  ],
+  "credit.deposit": [
+    "post"
+  ],
+  "credit.withdraw": [
+    "post"
+  ],
+  "enc.accept_surrender": [
+    "encounter"
+  ],
+  "enc.beg_mercy": [
+    "encounter"
+  ],
+  "enc.fight": [
+    "encounter"
+  ],
+  "enc.flee": [
+    "encounter"
+  ],
+  "enc.parley": [
+    "encounter"
+  ],
+  "menu.choose": [
+    "boot",
+    "combat",
+    "demo",
+    "encounter",
+    "post",
+    "site",
+    "trail",
+    "tribunal"
+  ],
+  "menu.return": [
+    "boot",
+    "combat",
+    "demo",
+    "encounter",
+    "post",
+    "site",
+    "trail",
+    "tribunal"
+  ],
+  "post.debrief": [
+    "post"
+  ],
+  "post.distribute": [
+    "post"
+  ],
+  "post.infirmary": [
+    "post"
+  ],
+  "post.inspect": [
+    "post"
+  ],
+  "post.leave": [
+    "post"
+  ],
+  "post.trade": [
+    "post"
+  ],
+  "post.use_feat": [
+    "post"
+  ],
+  "post.use_item": [
+    "post"
+  ],
+  "session.continue": [
+    "boot",
+    "demo"
+  ],
+  "session.demo": [
+    "boot",
+    "demo"
+  ],
+  "session.new": [
+    "boot",
+    "demo"
+  ],
+  "session.quit_to_menu": [
+    "boot",
+    "combat",
+    "demo",
+    "encounter",
+    "post",
+    "site",
+    "trail",
+    "tribunal"
+  ],
+  "session.save": [
+    "post"
+  ],
+  "shop.buy": [
+    "post",
+    "site"
+  ],
+  "shop.list": [
+    "post",
+    "site"
+  ],
+  "shop.sell": [
+    "post",
+    "site"
+  ],
+  "site.choose": [
+    "site"
+  ],
+  "site.disarm": [
+    "site"
+  ],
+  "site.exit": [
+    "site"
+  ],
+  "site.leave_trap": [
+    "site"
+  ],
+  "site.listen_continue": [
+    "site"
+  ],
+  "site.look": [
+    "site"
+  ],
+  "site.move": [
+    "site"
+  ],
+  "site.pick_lock": [
+    "site"
+  ],
+  "site.spot_trap": [
+    "site"
+  ],
+  "trail.camp_rest": [
+    "trail"
+  ],
+  "trail.inspect": [
+    "trail"
+  ],
+  "trail.move": [
+    "trail"
+  ],
+  "trail.perform": [
+    "site",
+    "trail"
+  ],
+  "trail.use_tonic": [
+    "site",
+    "trail"
+  ],
+  "util.backup": [
+    "boot"
+  ],
+  "util.new_game_erase": [
+    "boot"
+  ],
+  "util.restore": [
+    "boot"
+  ]
+}

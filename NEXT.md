@@ -19,20 +19,10 @@ oracle* during development and is removed only in a later phase (Plan 3).
 
 ## 0. TL;DR — resume in 60 seconds
 
-- You are on branch **`godot-parity`** (PR opened against `main`; the work
-  lives in this branch/worktree). HEAD at handoff: see `git log -1`.
-- **Done & merged: Tasks 1–10 of 28** (foundations, determinism kernel,
-  content loader/audit, test runner, CI job, transactional engine core).
-  Godot suite: `9 files, 61 passed, 0 failures`. Python oracle untouched &
-  green (693 tests; last re-verified at Task 2).
-- **Next action: Task 11 — "Persistence and save I/O"** (full text: plan
-  §"Task 11"): `godot/sim/persistence.gd`, `godot/platform/paths.gd`,
-  `godot/platform/saveio.gd`, swap T10's placeholder sinks for real
-  SaveIO-backed ones, Python-save loadability fixture. See §6-T11.
-- Then T12 → T13…T26 → T27 (golden gate) → T28 (closeout), following
-  the plan's wave table (§1 below).
-- All work is on `godot-parity`; `main` holds only docs (spec, plan, ignore
-  commit). Nothing had been pushed before the PR; the PR carries the branch.
+- You are on branch **`godot-parity`** (PR #5 open; worktree `.worktrees/godot-parity`). HEAD at handoff: `60cd8b4` (T28 merged).
+- **Plan 1 complete — Done & merged: Tasks 1–28 of 28 — Plan 1 (engine parity) COMPLETE on branch `godot-parity` (PR #5 open).** All 28 tasks merged (foundations, determinism kernel, content loader/audit, test runner, CI job, transactional engine core, persistence + save I/O, journey harness, sim_cli, cross-engine parity driver, CI parity job, all 14 directors, golden parity gate, economy properties, audits, docs closeout). Godot suite `28 files, 257 passed, 0 failures` (~3 min incl golden replays, zero SCRIPT ERROR); Python oracle `708 passed`; content-check OK; parity 13 scripts `PARITY OK` (`13..26` except 17); golden gate: good/evil/tribunal/site_reset ×3 match `golden/hashes.json` (rng+events), `advanced_training` matched Python-oracle hashes `62fc29c2…`/`0a4f4093…`, moves 2538, phase/menu post; perf 134.74s ≤ 300s. Evidence: `docs/verification_audit.md` "Godot engine parity (Plan 1)".
+- **Next action:** after the operator reviews/merges PR #5 (https://github.com/playa77/wrath/pull/5) into main, write **Plan 2** (presentation/platform, spec phases 4–5) with the `writing-plans` skill using `docs/superagent/plans/PLAN2_README.md` and §8 below. Final whole-branch code review: Approved for merge (no Critical/Important findings; deferred minors triaged as acceptable follow-ups). Plan 1 is complete; next step is operator merge of PR #5 followed by Plan 2.
+- All Plan 1 work is on `godot-parity`; `main` carries merged PR #4 (Tasks 1–10 + bundle content path fixes `096f3b4`, `83a6579`).
 
 ---
 
@@ -54,27 +44,30 @@ Plan = 28 tasks in 22 waves (table from the plan, statuses added here).
 | 4 | **T7** SeededRng port (draw log, rollback, replay hash) | ✅ | `34fe98b`, `5c989c0` (merge `17007e5`) | fixture byte-identical under Python 3.12 |
 | 5 | **T9** Engine foundations (errors, events, types, support) | ✅ | `8233aed` (merge `a2e6fb3`) | 33-case cross-engine mutation matrix identical |
 | 6 | **T10** State, command registry, engine core w/ transactional dispatch | ✅ | `b02a62d`→`a42c41e`, `3394c71` (merge `de5c5e0`) | recovered post-usage-limit; review fix round 1 (type-safe compares, args copy) |
-| 7 | **T11** Persistence + save I/O (`persistence.gd`, `paths.gd`, `saveio.gd`) | pending | — | see §6 |
-| 8 | **T12** Journey harness, `sim_cli`, parity driver, CI parity job | pending | — | see §6 |
-| 9 | **T13** creation director (+ first parity script) | pending | — | |
-| 10 | **T14** roster director | pending | — | |
-| 11 | **T15** training director | pending | — | |
-| 12 | **T16** credit director ‖ **T17** body module | pending | — | disjoint files: may run parallel |
-| 13 | **T18** timekeep library + infirmary director ‖ **T19** outfitter director | pending | — | disjoint files: may run parallel |
-| 14 | **T20** trail + encounters directors | pending | — | |
-| 15 | **T21** combat director | pending | — | |
-| 16 | **T22** feats director | pending | — | |
-| 17 | **T23** sites director | pending | — | |
-| 18 | **T24** scripts director (site DSL + special scenes) | pending | — | |
-| 19 | **T25** quests director | pending | — | |
-| 20 | **T26** tribunal director | pending | — | |
-| 21 | **T27** Integration — golden gate, audits, performance | pending | — | THE parity gate: 4 campaigns ×3 + advanced_training vs `golden/hashes.json` |
-| 22 | **T28** Plan-1 closeout — verification evidence and docs | pending | — | |
+| 7 | **T11** Persistence + save I/O (`persistence.gd`, `paths.gd`, `saveio.gd`) | ✅ | `2583e9a`, `42b60a5`, `e27555f` (merge `a51f376`) | review fix round 1: `restore` guards missing `expedition.ranks` |
+| 8 | **T12** Journey harness, `sim_cli`, parity driver, CI parity job | ✅ | `8054620`, `4bf11ff` (merge `f243576`) | review fix round 1: parity/sim_cli tests + dedupe temp helpers |
+| 9 | **T13** creation director (+ first parity script) | ✅ | `7c9f6a1` (merge `7f403a1`) | ruled minimal `open_stock` slice in `outfitter.gd`; review Approved (3 minors deferred) |
+| 10 | **T14** roster director | ✅ | `2e1a209`, `df98912` (merge `a93e872`) | pre-review fixed stale chr.list not-ported sentinel in test_contracts_gd.gd; review Approved (5 minors deferred) |
+| 11 | **T15** training director | ✅ | `361013d` (merge `7e16880`) | review Approved (5 minors deferred) |
+| 12 | **T16** credit director | ✅ | `9241cf9`, `6172acd` (merge `7273fb2`) | review fix round 1 removed GameState-injected tests → pure cap helpers + mustered-party-subset dispatch test |
+| 12 | **T17** body module | ✅ | `05b4824` (merge `c33dd3c`) | Body.fresh replaces inline creation body; review Approved |
+| 13 | **T18** timekeep library + infirmary director | ✅ | `5bc5019`, `03a2d38`, `7f38f06` (merge `73a3ab0`) | PyJson int/bool-key serialization fix included; fix round 1 committed fallback tests |
+| 13 | **T19** outfitter director | ✅ | `e47a412` (merge `9f3a6fb`) | minimal quests `update_score` slice included; review Approved |
+| 14 | **T20** trail + encounters directors | ✅ | `b1fd0fd` (merge `59c1502`) | review Approved (3 minors deferred) |
+| 15 | **T21** combat director | ✅ | `35deac9`, `8e78d18` (merge `b462d18`) | ruled engine.gd regs field; pre-review updated stale T20 trail T21-lock tests; review Approved (8 minors deferred) |
+| 16 | **T22** feats director | ✅ | `a845b95`, `cc10154` (merge `c37f6ee`) | pre-review updated stale T20/T21 feats-lock assertions; review Approved (6 minors deferred) |
+| 17 | **T23** sites director | ✅ | `0dcd677` (merge `244a2a4`) | ruled minimal scripts.gd slice; review Approved (5 minors deferred) |
+| 18 | **T24** scripts director (site DSL + special scenes) | ✅ | `517bb63`, `66446b5` (merge `bd90d61`) | review fix round 1: option_key/damage gates + RED-evidenced wood/vendor/filmon tests; stale T23/T21 script-lock tests updated |
+| 19 | **T25** quests director | ✅ | `a5a4a34` (merge `79df770`) | review Approved (3 minors deferred) |
+| 20 | **T26** tribunal director | ✅ | `9a41751` (merge `563739d`) | mini-golden hashes match hashes.json; stale T20/21/23/24/25 T26-lock tests updated; review Approved (4 minors deferred) |
+| 21 | **T27** Integration — golden gate, audits, performance | ✅ | `cc43f6b`, `f0096d6` (merge `bb481f7`) | golden gate green (4 campaigns ×3 hashes.json; advanced_training oracle hashes; perf 134.17s<300s); fixed engine.dispatch Variant; audit content-BMP whitelist; fix round 1 moved purity scan; review Approved |
+| 22 | **T28** Plan-1 closeout — verification evidence and docs | ✅ | `e0059f7`, `751fc9a` (merge `60cd8b4`) | docs-only closeout: verification audit, spec §9 phases 0–3 ✅, PLAN2_README; fix round 1 corrected ContentLoad order/counts; review Approved after fix |
 
-After Plan 1: **Plan 2** (spec §9 phases 4–5: presentation & platform —
-isometric world, UI, exports) and **Plan 3** (phase 6: Python removal) are
-not written yet. Write Plan 2 with the `writing-plans` skill once T27/T28
-close; it must build on the as-built engine surface (see §8).
+All 28 Plan 1 tasks are ✅. After Plan 1: **Plan 2** (spec §9 phases 4–5:
+presentation & platform — isometric world, UI, exports) and **Plan 3**
+(phase 6: Python removal) are not written yet. Write Plan 2 with the
+`writing-plans` skill once PR #5 is reviewed/merged; it must build on the
+as-built engine surface (see §8).
 
 ### What exactly was built (files on `godot-parity`)
 
@@ -94,47 +87,73 @@ godot/
     support.gd                     lookup guards, thaw, party helpers, require
     state.gd                       GameState factory, invariants, clone/project (T10)
     commands.gd                    67-verb registry + validate -> error records (T10)
-    engine.gd                      CradleEngine: dispatch, core handlers, build_engine (T10)
-    directors/                     (empty dir + .gitkeep — directors land in T13+)
+    engine.gd                      CradleEngine: dispatch(cmd: Variant) (T10; Variant parity fix T27), core handlers, build_engine with real SaveIO sinks (T10/T11); carries Python-compatible `regs` (set in build_engine, T21)
+    persistence.gd                 port of persistence.py: snapshot/validate/restore, site helpers (T11)
+    body.gd                        T17 Body static library (fresh/apply_damage/heal/can_act/roll_area)
+    timekeep.gd                    T18 Timekeep static advance (clock/time_out, aging, decline stages)
+    directors/                     14 directors: combat.gd (T21 combat director), creation.gd (T13 port of creation.py + starter_six; T17 uses Body.fresh), credit.gd (T16 port of credit.py: withdraw/deposit + static apportion/treasury_within_cap/credit_within_cap), encounters.gd (T20 encounters director), feats.gd (T22 feats director), infirmary.gd (T18 stay: resthouse heal/rest + Timekeep.advance), outfitter.gd (T19 full port of outfit.py: open_stock + list_page/buy/sell/use_item/distribute/trade/give), quests.gd (T25 full port of quests.py: update_score/add_infamy/infamy_tier/filmon_consult/debrief/end_game), roster.gd (T14 port of roster.py: list/add/drop/rename/purge/designate_automaton/inspect), scripts.gd (T24 full port of scripts.py, replacing T23 minimal run_square slice), sites.gd (T23 sites director), trail.gd (T20 trail director), training.gd (T15: train/train_skill/learn_feat/divide_xp + static xp_needed/cost_curve/cost/mp_growth), tribunal.gd (T26 tribunal director), .gitkeep
   platform/
     contentload.gd                 load_all(content_dir) + envelope/dup validation + lint_strings + check()
     contentaudit.gd                audit(regs) -> Array[String]; 15 check families
+    paths.gd                       port of config.py: Paths/resolve_paths/load_config/save_config + CPython json.dumps(indent=2) (T11); static remove_tree(path) (T12 fix)
+    saveio.gd                      port of saveio.py: slots/backups/erase, atomic writes, regex+symlink guards (T11)
+  tools/
+    sim_cli.gd                     port of simcli.py + --dump-events/--hash/--home; execute(args) testable (T12)
   tests/
-    harness/base_test.gd           BaseTest (var t)
+    harness/base_test.gd           BaseTest (var t); shared write_text(path, text) (T12 fix)
     harness/run_tests.gd           headless runner (see §3 for invocation)
-    test_sanity.gd, test_py_compat.gd, test_py_json.gd, test_mt19937.gd, test_rng.gd,
-    test_contentload.gd, test_content_pack.gd, test_foundations.gd
-    fixtures/                      content_order.json, json_canon.json, rng_vectors.json, rng_seeded.json
-golden/                            MOVED from tests/golden: 5 campaign scripts + hashes.json + parity/.gitkeep
+    harness/journey.gd             T12 port of tests/harness.py
+    test_sanity.gd, test_py_compat.gd, test_py_json.gd (T18 added int/bool-key + fallback tests, 8 total), test_mt19937.gd, test_rng.gd,
+    test_contentload.gd, test_content_pack.gd, test_foundations.gd,
+    test_body.gd (T17, 15 tests), test_contracts_gd.gd (T10, 15 tests; purity scan moved to test_audits in T27), test_saveio.gd (T11), test_journey_harness.gd (T12),
+    test_campaigns_gd.gd, test_economy_gd.gd, test_audits.gd (T27),
+    traces/test_creation.gd (T13, 9 tests), traces/test_roster.gd (T14, 11 tests), traces/test_training.gd (T15, 7 tests),
+    traces/test_credit.gd (T16, 10 tests), traces/test_infirmary.gd (T18, 7 tests), traces/test_outfitter.gd (T19, 12 tests),
+    traces/test_trail.gd (T20, 10 tests), traces/test_combat.gd (T21, 10 tests), traces/test_feats.gd (T22, 10 tests), traces/test_sites.gd (T23, 17 tests), traces/test_scripts.gd (T24, 20 tests), traces/test_quests.gd (T25, 9 tests), traces/test_tribunal.gd (T26, 5 tests)
+    fixtures/                      content_order.json, json_canon.json, rng_vectors.json, rng_seeded.json, python_save.json, verb_table.json (T27)
+golden/                            MOVED from tests/golden: 5 campaign scripts + hashes.json + parity/ (13_muster.txt, 14_roster.txt, 15_training.txt, 16_credit.txt, 18_infirmary.txt, 19_outfitter.txt, 20_trail.txt, 21_combat.txt, 22_feats.txt, 23_sites.txt, 24_scripts.txt, 25_quests.txt, 26_tribunal.txt; 13 scripts, no 17 script)
 tools/
   gen_content_order.py             oracle fixture generator (run with Python 3.12 venv)
   gen_json_fixtures.py
   gen_rng_fixtures.py
   gen_rng_seeded_fixture.py
+  gen_save_fixture.py              T11 Python save fixture generator
+  gen_verb_fixture.py              T27 verb-table oracle fixture generator
+  parity.py                        Python parity driver (T12)
   (build_*.py unchanged, from the Python project)
-docs/superagent/specs/2026-12-31-godot-4-rewrite-design.md
-docs/superagent/plans/2026-12-31-godot-rewrite-engine-parity.md   (Plan 1 — AMENDED on this branch: 3 plan amendments)
+tests/
+  test_parity_tool.py              T12, 14 tests
+docs/
+  verification_audit.md            T28 "Godot engine parity (Plan 1)" section
+  superagent/specs/2026-12-31-godot-4-rewrite-design.md   (T28: §9 phases 0–3 marked ✅)
+  superagent/plans/2026-12-31-godot-rewrite-engine-parity.md   (Plan 1 — AMENDED on this branch: 3 plan amendments)
+  superagent/plans/PLAN2_README.md (T28, 165 lines: Plan 2 handoff)
 ```
+
+Plan 1 has no remaining files; next work is Plan 2 (presentation/platform,
+spec phases 4–5; see §7–§8).
 
 Added by Task 10 (merged): `godot/sim/state.gd`, `godot/sim/commands.gd`,
 `godot/sim/engine.gd`, `godot/sim/directors/.gitkeep`,
-`godot/tests/test_contracts_gd.gd` (16 tests). Note `build_engine` still has
+`godot/tests/test_contracts_gd.gd` (16 tests; 15 after T27 moved the purity scan
+to `test_audits.gd`). Note `build_engine` still has
 placeholder in-memory sinks + `TODO(T11)` markers for T11 to replace.
 
-Not yet existing (T11–T12 will add): `godot/sim/persistence.gd`,
+Added by Task 11 (merged `a51f376`): `godot/sim/persistence.gd`,
 `godot/platform/paths.gd`, `godot/platform/saveio.gd`,
-`godot/tests/harness/journey.gd`, `godot/tools/sim_cli.gd`,
-`tools/parity.py`, `godot/tests/test_saveio.gd`, etc. — all fully specified
-in the plan.
+`godot/tests/test_saveio.gd`, `godot/tests/fixtures/python_save.json`,
+`tools/gen_save_fixture.py`; `build_engine` now wires real SaveIO sinks.
+
+Task 28 (closeout) adds only docs: `docs/superagent/plans/PLAN2_README.md`
+(165 lines), edits `docs/verification_audit.md` (Godot engine parity section)
+and spec §9 gates (phases 0–3 marked ✅).
 
 ### Measured state at handoff
 
-- Godot suite (HEAD `de5c5e0`): `9 files, 61 passed, 0 failures`, exit 0
-  (the non-summary stdout lines — content-loader summary lines and one
-  deliberate negative-path printed line — are specified, asserted behavior).
-- Python oracle: `cradle-content-check` OK (48 registries); `pytest -q` =
-  **693 passed** (measured at T2; T3–T10 only added `godot/` files, so the
-  oracle stayed untouched; re-run to confirm when convenient).
+- Godot suite (HEAD `60cd8b4`, T28 merged): `28 files, 257 passed, 0 failures`, exit 0, zero SCRIPT ERROR (~184–185s incl golden replays; audit measured 185.51s).
+- Parity: `PARITY OK` for `13_muster.txt`, `14_roster.txt`, `15_training.txt`, `16_credit.txt`, `18_infirmary.txt`, `19_outfitter.txt`, `20_trail.txt`, `21_combat.txt`, `22_feats.txt`, `23_sites.txt`, `24_scripts.txt`, `25_quests.txt`, `26_tribunal.txt` (13 scripts, no 17 script).
+- Python oracle: `cradle-content-check` OK (48 registries); `pytest -q` = **708 passed** (includes 14 new parity-tool tests; 694 prior baseline).
+- Golden gate / performance: 4 campaigns ×3 match `golden/hashes.json` rng+events; `advanced_training` matches Python-oracle hashes `62fc29c2f4bceeee56360773ff89b4798a619a4347fc3eecfad374effb7da415` / `0a4f4093e29bf88a3dc1c09e09fed078bcd6a699236ed71582f34f13df162fad`, moves 2538, phase/menu post; Godot replay 134.74s ≤ 300s budget. Full hashes table and gate details: `docs/verification_audit.md` "Godot engine parity (Plan 1)" (measurements local; remote CI status on PR #5 not claimed observed).
 
 ### Incident log (things a successor must know)
 
@@ -206,21 +225,29 @@ only on the original machine; this NEXT.md is the durable, tracked handoff.
     -s res://tests/harness/run_tests.gd -- --filter <substring>
   # omit --filter for the full suite; expect "N files, M passed, K failures"
   ```
-  Current full suite = `9 files, 61 passed, 0 failures` (see §1 measured state).
+  Current full suite = `28 files, 257 passed, 0 failures` (~3 min incl golden
+  replays; see §1 measured state);
+  `tools/parity.py` runs `golden/parity/13_muster.txt`, `14_roster.txt`,
+  `15_training.txt`, `16_credit.txt`, `18_infirmary.txt`, `19_outfitter.txt`,
+  `20_trail.txt`, `21_combat.txt`, `22_feats.txt`, `23_sites.txt`,
+  `24_scripts.txt`, `25_quests.txt`, `26_tribunal.txt` (`PARITY OK` for 13
+  scripts, 13..26 except 17).
 - **Python 3.12** (oracle) — **never use the system python3 (it is 3.14)**.
   Create a per-worktree venv with uv:
   ```bash
   uv venv .venv --python 3.12
   uv pip install --python .venv/bin/python -e '.[dev]'
   .venv/bin/cradle-content-check
-  .venv/bin/python -m pytest -q            # 693 passed at T2 baseline
+  .venv/bin/python -m pytest -q            # 708 passed (694 baseline + 14 parity tool tests)
   .venv/bin/python -m cradle.simcli golden/golden_good.txt --seed 7 --hash
   ```
   Fixture generators (`tools/gen_*.py`) run with `.venv/bin/python`.
+  Parity driver: `.venv/bin/python tools/parity.py` resolves Godot via `$GODOT`,
+  PATH (`Godot_v4.8-stable_linux.x86_64`), or the repo-root binary.
 - **CI** (`.github/workflows/verify.yml`): existing 3-OS Python `verify` job
   (untouched) + a Linux `godot-verify` job that downloads
   `https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip`
-  and runs the headless suite. T12 will add the parity step to it.
+  and runs the headless suite; T12 extended it with Python 3.12 + the parity step.
 - 4.8 asset URL verified HTTP 200 at T1.
 
 ---
@@ -338,7 +365,9 @@ or breaks parity:
 
 ---
 
-## 6. Carry-notes for the remaining tasks (T10 → T28)
+## 6. Carry-notes for Plan 1 tasks (T10 → T28) — all done
+
+**Plan 1 is complete (Tasks 1–28 merged).** Final whole-branch review completed: Approved for merge, no Critical/Important findings; all deferred minors triaged as acceptable follow-ups (none merge-blocking). No fix wave was required.
 
 Read the plan's task text for each; these are additions from earlier reviews:
 
@@ -360,29 +389,73 @@ Read the plan's task text for each; these are additions from earlier reviews:
   - Whole-branch note: `engine.gd:32` preloads `res://platform/contentload.gd`
     inside `godot/sim/` — decide whether the purity gate should forbid
     platform imports in sim (Python ADR-1 did).
-- **T11 (persistence/saveio)**: swap T10's placeholder sinks for real
-  SaveIO-backed Callables; full `validate(doc, regs)` from `persistence.py`
-  belongs here; `schema_version: Literal[1]` unowned const; Python-save
-  loadability fixture + save-format byte parity; int-key stringification at
-  JSON boundary; atomic writes (`.tmp` + rename); filename regex guards.
-- **T12 (journey/sim_cli/parity driver/CI)**: `sim_cli` event-stream hash must
-  **zero SAVE_WRITTEN payloads** before hashing (`simcli.py:41-45`); add
-  `tools/parity.py` comparing Python vs Godot event streams line-by-line over
-  `golden/parity/*.txt`; extend `.github/workflows/verify.yml` with Python
-  3.12 + Godot for the parity step; `godot/tests/harness/journey.gd` ports
-  `tests/harness.py`.
+- **T11 (persistence/saveio) — DONE** (merged `a51f376`): `persistence.gd`,
+  `paths.gd`, `saveio.gd`, real SaveIO sinks in `build_engine`, completed
+  handlers, 20 tests, `python_save.json` fixture + generator,
+  `SimTypes.SCHEMA_VERSION := 1`; review fix round 1 guards missing
+  `expedition.ranks`.
+- **T12 (journey/sim_cli/parity driver/CI) — DONE** (merged `f243576`):
+  `godot/tests/harness/journey.gd` port of `tests/harness.py`;
+  `godot/tools/sim_cli.gd` with `--dump-events`/`--hash`/`--home` and
+  testable `execute(args)`; `tools/parity.py` (resolves Godot via
+  `$GODOT`/PATH/repo-root); `tests/test_parity_tool.py` (14 tests);
+  `.github/workflows/verify.yml` `godot-verify` extended with Python 3.12 +
+  parity step; temp/helper dedupe. Review fix round 1 added tests for
+  parity/sim_cli and hoisted shared temp helpers.
 - **T13–T26 (director wave)**: each task ships a `golden/parity/NN_*.txt`
   script gated by `python tools/parity.py`; each director with
   `const DIRECTOR_NAME := "<module>"` and handler names after the table's
   `module.function`. Notes:
-  - **T13 creation**: `core.session_new` calls `creation.starter_six`; T13 makes
-    `session.new` work. Port `creation.py` (153 LOC).
-  - **T14 roster** (67 LOC), **T15 training** (168; scoped to unfunded branches
-    — funded cases live in T16's parity script), **T16 credit** (49; OQ-9
-    shares, BR-7 ceilings, $6,000→$999 exemplar), **T17 body** (93; pure
-    library, `godot/sim/body.gd`, no verbs), **T18 timekeep** (26;
-    `godot/sim/timekeep.gd` library) + **infirmary** (17), **T19 outfitter**
-    (278; 12/page stock, kit ≤9, BR-9 prereqs), **T20 trail** (179) +
+  - **T13 (creation director + first parity script) — DONE** (merged `7f403a1`): creation.gd (roll_member/starter_six/begin_recruit/pick_strain/pick_profession/accept/reject; inline body.fresh for T17), outfitter.gd minimal open_stock slice (T19 expands), tests/traces/test_creation.gd (9 tests), golden/parity/13_muster.txt (PARITY OK), test_journey_harness boot-option-1 updated to session.new success + unknown-module call_director proof. Review Approved; 3 minors deferred.
+    - Python `core.session_new` calls `creation.starter_six(self)` then
+      `outfitter.open_stock(self)` (core.py:146-147); `open_stock` makes an RNG
+      draw (`e.rng.pick`) and sets `s["stock"]`/`s["shop_page"]`
+      (outfitter.py:30-56). T13 must ALSO create
+      `godot/sim/directors/outfitter.gd` with ONLY the exact port of
+      `open_stock` (`DIRECTOR_NAME` "outfitter") so `session.new` completes
+      with parity; T19 expands that same file with the remaining handlers.
+      T13 ownership extends to `outfitter.gd`.
+    - `starter_six`: engine `call_director` invokes
+      `director.call(handler, self, call_args)`, so implement engine-compatible
+      `func starter_six(e, _args: Dictionary = {})` (instance method) returning
+      non-error (null/[]) on success — not a one-arg static method.
+    - `golden/parity/13_muster.txt` contents (brief's `chr.list`/`chr.add`
+      belong to T14 roster): `session.new` + creation verbs
+      (`chr.begin_recruit`, `chr.pick_strain STRANGE`,
+      `chr.pick_profession prof=...`, `chr.accept name=...`,
+      `chr.begin_recruit`, `chr.reject`) + `session.save 1` +
+      `session.continue 1`; roster add/list go in T14's `14_roster.txt`.
+    - Arg names: `chr.pick_profession` takes `prof` (not `profession`);
+      `chr.pick_strain` takes `strain`; `chr.accept` takes `name`
+      (default "Explorer").
+    - `body.fresh` is owned by T17 (`godot/sim/body.gd`): T13 inlines
+      `{area: {"sev":"ok","dmg_taken":0}}` over `e.rules["body_areas"]` in
+      `creation.gd` with exact Python key order; T17 replaces it with
+      `Body.fresh(e)`.
+    - Member dict key order in `roll_member` is a save-format contract — match
+      Python dict literal order exactly.
+    - T12 test `test_journey_harness.gd` asserts boot option 1 (`session.new`)
+      yields `runtime_module_not_ported`; T13 makes `session.new` succeed, so
+      update that assertion (e.g. keep the parser/machinery intent with a
+      still-unported module/director scan check, or adjust to the new
+      behavior) — do not leave a failing test.
+    - Port `creation.py` (153 LOC).
+  - **T14 (roster director) — DONE** (merged `a93e872`): roster.gd (list_members/add_to_expedition/drop/rename/purge/designate_automaton/inspect; confirm is True bool gate; safe member compare; drop/purge shared _drop_member), tests/traces/test_roster.gd (11 tests incl. trace01_03 port + presentation service-column flow + malformed args), golden/parity/14_roster.txt (PARITY OK), test_contracts_gd.gd stale chr.list sentinel fixed by erasing roster director before dispatch. Review Approved; 5 minors deferred.
+  - **T15 (training director) — DONE** (merged `7e16880`): training.gd (train/train_skill/learn_feat instance handlers; divide_xp engine-callable for arrive; static xp_needed/cost_curve/cost/mp_growth for tests/T18; PyCompat.py_div + int(floor) float parity; credit_money return discarded per Python quirk), tests/traces/test_training.gd (7 tests: cost anchors, trace09 rejected advancement + rollback, learn_feat menu, invalid feats, train_skill context, malformed args, mp_growth short-circuit + empty divide_xp), golden/parity/15_training.txt (PARITY OK). Review Approved; 5 minors deferred.
+  - **T16 (credit director) — DONE** (merged `7273fb2`): credit.gd (withdraw/deposit; static apportion; static treasury_within_cap/credit_within_cap pure gates), tests/traces/test_credit.gd (10 tests incl. trace04_05 flow, apportion exemplar, funded T15 learn_feat payment/append/slots lock, pure gate helpers, mustered-party-subset deposit), golden/parity/16_credit.txt (PARITY OK). Fix round 1 removed GameState-injected tests per §12a; runtime-locked branches documented (T18 death, T20+ wealth). Review Approved after fix; 3 minors deferred.
+  - **T17 (body module) — DONE** (merged `c33dd3c`): godot/sim/body.gd (class_name Body static fresh/apply_damage/heal/can_act/roll_area; can_act returns {} or Errors.domain("", reason); py_div fraction; heal tiers/cure_order; one-draw roll_area with last-area fallback), creation.gd now delegates to Body.fresh(e), tests/test_body.gd 15 pure-helper tests using real engine rules/rng/text + hand-built member dicts (T21/T18 lock dispatch-level behavior). Review Approved; 5 minors deferred.
+  - **T18 (timekeep + infirmary + PyJson int keys) — DONE** (merged `73a3ab0`): godot/sim/timekeep.gd (static advance: clock/time_out per post vs non-post, age mustered party, py_div years, decline marks stages + decline_physical decay floor 1, final int/cha -1, decline_applied); directors/infirmary.gd (stay: resthouse truthiness/cost/afford, living party Training.mp_growth error propagation + mp_cur=mp_max + Body.heal tier 2, Timekeep.advance(rest_days), STATE rested); py_json.gd int/bool-key CPython parity fix (numeric int-key sort → quoted decimal strings; bool keys "false"/"true"; mixed/float push_error deterministic fallback) + tests; test_py_json 8 total + test_infirmary.gd 7 tests; golden/parity/18_infirmary.txt (PARITY OK). Review Approved after fix round 1 (committed fallback tests); minors deferred.
+  - **T19 (outfitter director) — DONE** (merged `9f3a6fb`): full outfitter.gd port (open_stock kept + list_page/buy/sell/use_item/distribute/trade/give; static usable/kit_item; stable distribute ordering; trade sell/dst-7 redirect; runtime-locked site04 phial/non-empty distribute/give documented), minimal directors/quests.gd update_score slice called from give (T25 expands), tests/traces/test_outfitter.gd 12 tests (trace04_05 flow, paging, buy/kit/equip/trade/folio/tonic, usable elder ceil/twostr_plus_dex, empty distribute, quests smoke; no e.s writes), golden/parity/19_outfitter.txt 39 lines (PARITY OK). Review Approved; 6 minors deferred.
+  - **T20 (trail + encounters directors) — DONE** (merged `59c1502`): trail.gd (step/camp_rest/perform/use_tonic/inspect exact port; direction/bounds/terrain/escarpment border, Timekeep travel_days, river/lava hazards via Body, resthouse/site/post/return features, band via py_floor_div, encounter/camp roll order, tonic forwarding, feats/tribunal delegation contracts), encounters.gd (begin_set/begin_random/begin_ambush/morale_check internals; fight/accept_surrender/parley/beg_mercy/flee with combat call_director contracts start/aftermath{kind}/foes_free_attacks and draw-before-delegate RNG order), tests/traces/test_trail.gd 10 tests no e.s writes, golden/parity/20_trail.txt (PARITY OK). Review Approved; 3 minors deferred.
+  - **T21 (combat director) — DONE** (merged `b462d18`): godot/sim/directors/combat.gd (start/assign/redo/player_attack/foe_attack/run_round/foes_free_attacks/treasure/aftermath + static field/pos_mod/dice_string/asleep; exact RNG/key-order parity; PyCompat py_div/py_floor_div/banker_round; dice_string parse_dice sentinel→1; treasure via e.regs["world/encounters_tables.json"]["treasure"]; aftermath victory xp/treasure/site dead_sets/scripts on_win contract), engine.gd adds `var regs` set in build_engine, tests/traces/test_combat.gd 10 tests (tactic fallbacks/ranks/pos_mod/dice_string/asleep/start/assign/redo/run_round cast-free oracle/treasure/aftermath/defeat rollback/contract locks), golden/parity/21_combat.txt 138 lines (PARITY OK), test_trail.gd stale T21-lock assertions updated to live combat (commit 8e78d18). Review Approved; 8 minors deferred.
+  - **T22 (feats director) — DONE** (merged `c37f6ee`): feats.gd (DIRECTOR_NAME "feats"; handlers options/can_perform/perform/perform_combat/counter_passive/put_field satisfying T21 contracts; exact feats.py routing for 1-4 sutures, 44 revive, 54 recall/arrive, 58 boon, 5-12/33-40 damage families, 13-21/28-32/41-42/45-50 fields, 26/43 combat aftermath, 48 automaton, 49 counter talisman, 51 awaken, 52 assessment, 55/56 pugilist, 57 site09 climax/DLG-084; py_floor_div floors; MP/spent_mp timing; exact key orders), tests/traces/test_feats.gd 10 tests (oracle-confirmed via Python; starts/options/rejections/combat integration; high-level feats runtime-locked documented), golden/parity/22_feats.txt 35 lines (PARITY OK), pre-review updated stale T20/T21 feats-lock assertions in test_combat.gd/test_trail.gd (commit cc10154; T24/T26 locks intact). Review Approved; 6 minors deferred.
+  - **T23 (sites director) — DONE** (merged `244a2a4`): sites.gd (DIRECTOR_NAME "sites"; enter/move/look/listen_continue/pick_lock/spot_trap/disarm/leave_trap/exit + internals; exact sites.py port incl state key order, Persistence.site_restore/site_snapshot, gates site06 sun_key/DLG-060, site07 gate_open/DLG-062, site04 crag-mesa/DLG-041, doors unpickable/locked/enclave/listen menu/pick_lock, look Chebyshev/LOS banker_round/py_div/open_doors, traps range-first d100/rear slice/Body damage/tribunal lock, site_rate encounter begin_set, exit day charge/save_state truthiness/plane_return), minimal scripts.gd run_square slice + lock stubs preserving pre-T24 cross-director contracts, tests/traces/test_sites.gd 17 tests, golden/parity/23_sites.txt 71 lines (PARITY OK). Review Approved; 5 minors deferred.
+  - **T24 (scripts director) — DONE** (merged `bd90d61`): full scripts.gd port (gates with fixed dead_set, run_square incl site03 cold_and_silent, prompt/choose/execute/remove_item/special_prompt 19 scenes/broth/reveal_hermit/climax; DSL actions msg/set_flag/menu/combat/give_item/take_item/mp_zero/damage/transport/award_con/award_xp/infamy/ending locked T25/journal_hint/unknown bad_args; update_score after loop; cross-director contracts), quests.gd extended with add_infamy/infamy_tier, test_scripts.gd 20 tests, 24_scripts.txt 55 lines (PARITY OK), stale T23/T21 script-lock tests updated (incl fixed inverted T23 dead_set gate). Fix round 1: option_key conversion gated to menu.choose with site.choose regression test; damage area type-gated string key in m.body else bad_args with malformed-area test; dedicated wood/vendor/filmon tests with RED/GREEN evidence. Review Approved after fix; minors deferred.
+  - **T25 (quests director) — DONE** (merged `79df770`): quests.gd full port (filmon_consult stage/milestone/DLG-001/002/DLG-010+; debrief update_score/ratings emit fmt score; end_game kind gate/idempotence/ending flag/credit_money forfeit/living party xp/give choices draws/elder-work & Obsidian Regalia/urn labels+curio key order/update_score/DLG-086/087+ENDING), tests/traces/test_quests.gd 9 tests (oracle cross-checked), golden/parity/25_quests.txt 553 lines (PARITY OK), stale T24 T25-lock tests updated minimally (T26 lock retained). Review Approved; 3 minors deferred.
+  - **T26 (tribunal director) — DONE** (merged `563739d`): tribunal.gd (DIRECTOR_NAME "tribunal"; judge: treasury=0; Support.party(e) all mustered; p=clamp(r.base+(luck-luck_center)*luck_factor+quest_score*score_factor,min,max); Body.fresh; frozen short-circuit consumes no d100; returned vital okay/hp_cur=max(1,int(hp_max*hp_fraction))/con-1; hollowed hp_max formula hp_table[-1]/level_cap/frozen/hp_cur/body fresh; post lookup/world map+pos/phase post/combat null/script_ctx null/autosave propagate; results+auto), pure static return_probability; tests/traces/test_tribunal.gd 5 dispatch tests (golden replay wipe + hashes.json mini-golden, seed7 six-member branches, frozen second-wipe skip-draw, clamps/score pure helper, seeds 15/30 equality/strict-above boundaries), golden/parity/26_tribunal.txt 13 lines (PARITY OK), stale T20/21/23/24/25 T26-lock assertions updated oracle-verified minimal. Review Approved; 4 minors deferred.
+  - **T27 (golden gate + audits + performance) — DONE** (merged `bb481f7`): test_campaigns_gd.gd (good/evil/tribunal/site_reset ×3 fresh homes seed 7 vs hashes.json rng+events + summary invariants; advanced_training once vs Python-oracle hashes 62fc29c2…/0a4f4093… moves 2538 phase/menu post); test_economy_gd.gd (apportion exemplar/rounding, cost_curve anchors, rejection battery + malformed envelopes); test_audits.gd (payload types/no floats/null/non-string keys/astral with content-BMP whitelist U+2014/U+2026/U+2212 ruling; sim-purity scan incl directors/no autoloads; verb-table fixture equality); tools/gen_verb_fixture.py + verb_table.json (67 verbs); engine.dispatch(cmd: Variant) parity fix for malformed envelopes; perf 134.17s ≤300s; fix round 1 moved T10 purity scan into test_audits (test_contracts_gd 15 tests). Review Approved after fix; minors deferred.
+  - **T28 (Plan-1 closeout) — DONE** (merged `60cd8b4`, commits `e0059f7`, `751fc9a`): docs-only — appended "Godot engine parity (Plan 1)" to `docs/verification_audit.md`; marked spec §9 phases 0–3 ✅ with accurate phase-3 caveat (`advanced_training` has no `hashes.json` entry, matched Python-oracle hashes instead); created `docs/superagent/plans/PLAN2_README.md` (165 lines; fix round 1 corrected ContentLoad five-group order/count details). Review Approved after fix. No code/content/hashes/Python changes.
+  - **T20 trail** (179) +
     **encounters** (133), **T21 combat** (389; hardest: tactics/fallbacks,
     banker_round pos_mod, body-area ballistics, statuses, morale handoff,
     spoils; **bridge `parse_dice`'s `["ERR", spec]` sentinel vs Python's
@@ -407,7 +480,7 @@ Read the plan's task text for each; these are additions from earlier reviews:
 - **T28 (closeout)**: update `docs/verification_audit.md` with measured
   evidence, check off spec §9 phase gates, write `PLAN2_README.md` describing
   the as-built engine surface for Plan 2's author.
-- **Deferred minors list** (for the final whole-branch review triage):
+- **Deferred minors list** (Plan 1 complete — final whole-branch review Approved for merge; all deferred minors triaged as acceptable follow-ups, T1–T27 items remain for future cleanup/Plan 2):
   - T1: CI `godot-verify` lacks `timeout-minutes:`; runtime errors in tests
     count as passed (structural).
   - T3: unknown-group error selection order (multi-bad-file pack, theoretical);
@@ -424,11 +497,54 @@ Read the plan's task text for each; these are additions from earlier reviews:
     contradicts pinned 0x7f→`\u007f`; float/astral push_error paths
     probe-verified only.
   - T9: `types.gd:20-24` comment overclaim; `events.gd:66` stamp non-dict
-    degradation; `schema_version` Literal unowned (T11).
+    degradation; `schema_version` Literal unowned (resolved in T11 via
+    `SimTypes.SCHEMA_VERSION := 1`).
+  - T11: `_in_list` set-membership unhashable values give different message
+    than Python TypeError→`Invalid save snapshot`; `_check_invariants`
+    requires `items` Array where Python accepts a string until later
+    `validate_member`; `backup_member` `_safe_eq` bool vs int id divergence;
+    erase wiring `util.new_game_erase` confirm=true path untested (blocked on
+    `session.new`; add regression test when T13 lands); `_expand_user` checks
+    only HOME (no USERPROFILE); temp name `.tmp` vs Python `.json.tmp` for
+    suffixless config paths; TDD RED was preload-failure level for new modules
+    (engine-wiring changes had no assertion-level RED); `test_saveio.gd:544`
+    sets `phase` directly (pre-session.new pattern); `Persistence.snapshot`
+    reads `expedition["ranks"]` unguarded (safe for live state; note from T11
+    re-review).
+  - T12: `test_journey_harness.gd` boot-option-1 test pins
+    `runtime_module_not_ported` (T13 must update); default `sim_cli` summary
+    mode uses `Paths.json_dumps_indent2` (ensure_ascii=False) vs Python
+    `json.dumps(indent=2)` (ensure_ascii=True) — diverges on non-ASCII state,
+    parity gate unaffected; `sim_cli` parses whole script before dispatch vs
+    Python generator (invalid-script ordering only); `Journey._init(home = null)`
+    allows empty home falling back to real `user://`; `tools/parity.py`
+    requires `$GODOT` to be an executable file path (bare command on PATH
+    rejected); RED evidence load-failure-level for some modules; header comment
+    nit in `test_journey_harness.gd`; `PyJson.sha256_hex("")` /
+    `Rng.replay_hash()` empty-log triggers Godot 4.8 `HashingContext`
+    zero-length error/backtrace (worked around in `sim_cli`; foundation files
+    untouched).
+  - T13: _py_truthy/_is_error duplicated across creation.gd, outfitter.gd, engine.gd (consider PyCompat cleanup); creation.gd pick_strain/accept lack non-dict recruit/candidate type guard for hand-edited save script_ctx (Python bad_args ERROR vs GDScript runtime error; unreachable via commands); test_journey_harness assertion update has no separately recorded RED run; T11 minor util.new_game_erase confirm=true path now reachable since session.new works (still untested; add with roster/training tests or T28).
+  - T14: bool-as-member rejects with Unknown member. in Godot where Python True==1 matches id 1 (documented _safe_eq convention; tests encode it without annotation); stale comment test_contracts_gd.gd:268-272 says directors dir empty; not_resident gate untested until travel/arrive lands; helper duplication across directors/core (_safe_eq/_py_truthy/_py_str/_is_error/_bad_args — consider shared cleanup); misleading _remove_first comment roster.gd:114-115.
+  - T15: `test_training.gd` bool member asserts Unknown member (documented quirk vs Python True==1); training.gd train_skill rejects non-int repeats/left on hand-edited saves (corrupt-data only); helper duplication across directors; GDScript RED compile-level (parity gave behavioral RED); mp_growth returns {} not None (T18 must check error/empty).
+  - T16: bool-member divergence assertions should note _safe_eq convention; apportion param typing narrower than Python (int casts; safe for content); helper duplication across directors/tests.
+  - T17: test_creation_uses_body_fresh has brittle source-text contains checks (behavior assertion is real); _home leaks 15 user:// dirs per run; _expected_area partly self-referential (literal boundary table pins shipped weights); roll_area typed Variant (could be String); heal int-coerces amount (Python float if future caller passes one).
+  - T18: _is_error/_py_truthy now duplicated in 7 files (consider PyCompat/Support cleanup); timekeep out-of-range decline_physical guard returns bad_args where Python raises IndexError (unreachable defensive branch untested); test_infirmary shared days counter cosmetic.
+  - T19: _py_int_arg accepts ASCII-only int() subset (rejects underscore separators/Unicode digits); usable returns false on missing item ident vs Python KeyError (content invariant); _py_truthy duplicated (outfitter/quests); give unused `unique` dead store; non-empty distribute ordering/usability/item branch untested until T21/T24 (could be covered via give + call_director without e.s writes); kit_item direct static test missing; RED compile-stage evidence elided.
+  - T20: trail step missing/invalid dir returns runtime_invalid_direction vs CPython missing-arg bad_args (test locks divergent text; report overstated "all malformed args match"); parity 20_trail.txt omits post arrival/save-continue from brief Steps despite unit test coverage; malformed-content integral-float encounter denominator / bool band_min coerced vs Python TypeError (valid content unreachable).
+  - T21: empty-feats random.choice error text Godot-authored; duplicate-tactic bad_args text oracle-unverified; bool member id _member diverges (malformed args); perform_combat member overwrite unreachable; casts_left type check after draw (malformed content); combat.gd/test_combat.gd large (could share _append_result helpers); 0d6 release-gated test skipped in debug; RED compile-level only.
+  - T22: test_feats _snapshot calls PyJson.dumps directly (needs _string_keys helper if future _expect_error after rank/assignment); hard-coded 43+10 draw count (capture baseline); feats _missing_args Oxford comma for 3+ missing args (unreachable); direct read-only Feats.new().can_perform call wording vs dispatch-only; repeated _fx guard blocks (~60 lines helper possible); commit message wording.
+  - T23: test_sites header says two internal exceptions but lists three + _assert_gave fixture helper; stale comment test_sites.gd:373; helper duplication sites/scripts; _max_skill_member misleading bad_args message on malformed roster; RED representative lines only.
+  - T24: dead_set blocked direction untested (absent only); combat action on_win+tail non-empty untested; award_xp/damage dead-member filtering, remove_item/special_prompt public wrappers/malformed branches untested; stale comments test_sites/test_combat/feats; helper duplication scripts/quests; redundant branch scripts.gd:328-331; remove_item public id alias / special_prompt/broth accept raw non-dict args looser than Python; large files.
+  - T25: stale scripts.gd header says quests filmon/end_game T25-locked; test_quests comment claims 19/20 boundary not actually tested (parity hits 19; legend case catches <=); malformed-content id fallback `row.get("id", ident)` and truncated milestone TypeError detail text.
+  - T26: tribunal header claims malformed-state bad_args while level_cap/hp_max/Body.fresh body_areas unguarded (validated content unreachable, sibling consistency); test_tribunal _settle duplicates Journey.settle; test_sites header has contradictory T24/T26 lock wording (partly pre-existing); test_combat stale update dropped explicit pre-fatal living_actors == [1,5] assertion.
+  - T27: _rng_hash duplicates SimCli._replay_hash; temp-home helper duplicated across 3 new test files; stale j.e.call("dispatch") indirection in test_economy_gd; CI workflow checks only exit code while a SCRIPT ERROR inside a test method counts passed — recommend adding a SCRIPT ERROR grep/guard to CI; wrapped header command comment; fixture Array type check & U+007F "non-ASCII" wording.
+  - T28: PLAN2_README is ~3 printed pages vs the one-page target (accepted; content complete for Plan 2 author); no other minors from review.
   - T4: `.get(..., [])` vacuous-pass on missing iterable fields
     (out-of-envelope); duplicate header violations in collect-all; 11/15
     families lack seeded corruptions; **VERBS const must reconcile with
     commands.gd after T10**.
+  - T1–T27 deferred minors remain for future cleanup / Plan 2. Plan 1 is complete; final whole-branch review Approved for merge — all deferred minors triaged as acceptable follow-ups.
 - **Answers already given (do not re-derive)**:
   - `godot/sim/mt19937.gd` as committed is authoritative over the plan text.
   - Content loader uses `JSON.parse()` instance method (not `parse_string`) so
@@ -445,13 +561,14 @@ Read the plan's task text for each; these are additions from earlier reviews:
 ## 7. Scope boundaries
 
 - **Do NOT** write Plan 2 / Plan 3 work yet (presentation, autoloads, scenes,
-  exports, Python removal). Plan 1 ends at T28.
+  exports, Python removal). Plan 1 is complete at T28; wait for the operator
+  to review/merge PR #5 before starting Plan 2.
 - Do not push or merge to `main` without authorization; PR handling is the
   operator's call.
 - If a parity mismatch cannot be resolved by faithful porting (i.e., Python
   depends on something genuinely un-portable), STOP and record it as a ruling
   for the operator — do not paper over it.
-- The Python suite (693 tests) is the oracle and must stay green through all
+- The Python suite (708 tests) is the oracle and must stay green through all
   Plan-1 work. Content files never modified. `golden/hashes.json` never
   edited.
 
@@ -477,14 +594,9 @@ Plan 2's author must build on:
 
 ## 9. Quick checklist for the next agent
 
-1. `git checkout godot-parity` (or fetch PR branch), confirm `git log -1`
-   equals the PR's latest.
-2. Run the Godot suite: expect `8 files, 45 passed, 0 failures`.
-3. (Optional) run the Python oracle: `.venv/bin/cradle-content-check` +
-   `.venv/bin/python -m pytest -q` → 693 passed.
-4. Dispatch an implementer for **Task 11** (§6-T11 carry-notes; brief from
-   plan §"Task 11", §5 constraints, §3 environment).
-5. Proceed T12 → T13… → T27 → T28 per §1 wave table, following §4
-   methodology and §5 conventions.
-6. When T27+T28 close: record evidence, then write Plan 2 with
-   `writing-plans` and continue.
+1. Branch `godot-parity` (PR #5) carries Plan 1 Tasks 1–28; verify PR status on GitHub.
+2. Full Godot suite: `28 files, 257 passed, 0 failures` (~3 min; zero SCRIPT ERROR).
+3. Python oracle: `.venv/bin/cradle-content-check` + `.venv/bin/python -m pytest -q` → `708 passed`.
+4. Parity: `.venv/bin/python tools/parity.py` → 13 scripts `PARITY OK`.
+5. Next: operator merges PR #5; then write Plan 2 (presentation/platform) with `writing-plans` from `docs/superagent/plans/PLAN2_README.md` and §8.
+6. After Plan 2/3: Python removal per spec phase 6; deferred-minors cleanup list in §6.
