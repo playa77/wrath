@@ -8,7 +8,7 @@
 ## the Task 20 precedent (test_trail):
 ## - sites.enter is invoked through e.call_director("sites", "enter", ...)
 ##   from production post.leave states for maps whose expedition route crosses
-##   the hard T24/T26 locks: site10 (empty pool for the day-move clock),
+##   the early T24/T26 locks (now live): site10 (empty pool for the day-move clock),
 ##   site04/site06/site09 (gates and site09's fastness flag), and site07
 ##   (entry drowned_gate menu, T24-locked). Prod trail routes to those sites
 ##   pass through random encounters/camps whose full Campaign.goto harness
@@ -18,7 +18,7 @@
 ##   live only on T24-locked maps (site02), from a direct-enter site01 state.
 ## scripts.gates is queried through the same internal-handler convention.
 ##
-## Runtime-locked branches (implemented exactly, unreachable until T24/T26):
+## Runtime-locked branches as of Task 23 (T24/T26 now live):
 ## - Scripted squares/menus: scripts.gd is a minimal T23 slice; squares with
 ##   matching gates return DomainError runtime_module_not_ported (T24).
 ##   site03's pre-gate "cold and silent" message also lands in T24.
@@ -776,7 +776,7 @@ func test_site01_traps_spot_disarm_leave_and_failure_trigger() -> void:
 	Paths.remove_tree(home2)
 
 
-# --- 7. trap move damage, day advance, death -> tribunal lock --------------
+# --- 7. trap move damage, day advance, death -> tribunal judge -------------
 
 
 func test_site01_trap_move_damage_death_tribunal_and_day_advance() -> void:
@@ -839,18 +839,56 @@ func test_site01_trap_move_damage_death_tribunal_and_day_advance() -> void:
 	t.eq(st["moves"], 10, "moves 10")
 	t.eq(e.s["clock_days"], 11, "move 10 advances clock to 11")
 	t.eq(e.s["expedition"]["time_out_days"], 11, "move 10 advances time_out")
-	# Third trap kills members 4 and 5 -> tribunal.judge (T26 locked).
-	_expect_error(
-		j, "site.move", {"dir": "W"}, "runtime_module_not_ported",
-		"trap wiping party delegates to tribunal judge"
+	# Third trap kills members 4 and 5 -> tribunal.judge (live since T26)
+	# judges every mustered member in roster order and autosaves at post 1.
+	draws = e.rng.log.size()
+	var trap3 := _do(j, "site.move", {"dir": "W"}, "trap wiping party")
+	t.eq(trap3.size(), 8, "trap3 MAP + six judge MSGs + autosave")
+	t.eq(_ev(trap3, 0).get("kind", ""), "MAP", "trap3 MAP first")
+	var trap_msgs := [
+		["returned", 1], ["hollowed", 2], ["hollowed", 3],
+		["returned", 4], ["hollowed", 5], ["hollowed", 6],
+	]
+	for i in trap_msgs.size():
+		t.eq(
+			_ev(trap3, i + 1).get("kind", ""), "MSG",
+			"trap3 MSG %d kind" % (i + 1)
+		)
+		t.eq(
+			_ev_data(trap3, i + 1),
+			{
+				"txt_id": trap_msgs[i][0],
+				"fmt": {"member": trap_msgs[i][1]},
+			},
+			"trap3 MSG %d payload" % (i + 1)
+		)
+	t.eq(_ev(trap3, 7).get("kind", ""), "SAVE_WRITTEN", "trap3 autosave last")
+	t.eq(
+		_rng_draws_since(e, draws),
+		[
+			["2d6", 8], ["2d6", 8],
+			["d100", 18], ["d100", 56], ["d100", 71],
+			["d100", 36], ["d100", 91], ["d100", 54],
+		],
+		"trap3 trap + judge draw oracle"
 	)
 	st = e.s["world"]["sites"]["site01"]
-	t.eq(e.s["world"]["pos"], [13, 18], "rollback keeps trail-side pos")
-	t.eq(st["moves"], 10, "rollback keeps moves 10")
-	t.eq(e.s["clock_days"], 11, "rollback keeps clock 11")
-	t.eq(m0(e, 4), 8, "rollback keeps member4 alive/8")
-	t.eq(m0(e, 5), 3, "rollback keeps member5 alive/3")
-	t.eq(_member(e, 4)["vital"], "okay", "member4 still okay")
+	t.eq(e.s["phase"], "post", "trap wipe returns to post")
+	t.eq(e.s["world"]["map_id"], "province", "trap wipe returns to province")
+	t.eq(e.s["world"]["pos"], [37, 24], "trap wipe returns to post 1 pos")
+	t.eq(st["moves"], 11, "trap move counted before judge")
+	t.eq(e.s["clock_days"], 11, "trap wipe keeps clock 11")
+	t.eq(e.s["expedition"]["time_out_days"], 11, "trap wipe keeps time_out 11")
+	t.eq(e.s["expedition"]["treasury"], 0, "trap wipe zeros treasury")
+	t.is_null(e.s["script_ctx"], "trap wipe clears script_ctx")
+	t.is_null(e.s["combat"], "trap wipe clears combat")
+	t.eq(m0(e, 4), 4, "member4 returned hp 4")
+	t.eq(_member(e, 4)["vital"], "okay", "member4 returned okay")
+	t.eq(m0(e, 5), 142, "member5 hollowed hp 142")
+	t.eq(_member(e, 5)["vital"], "hollowed", "member5 hollowed")
+	t.eq(_member(e, 5)["frozen"], true, "member5 frozen")
+	t.eq(_member(e, 2)["hp_max"], 229, "member2 hollowed hp_max 229")
+	t.eq(_member(e, 2)["level"], 20, "member2 level cap")
 	Paths.remove_tree(home)
 
 

@@ -17,8 +17,8 @@
 ##
 ## Runtime-locked / unreachable branches (implemented exactly, no production
 ## path before later tasks):
-## - damage/trigger wiping the party delegates tribunal.judge (T26 locked;
-##   returns runtime_module_not_ported).
+## - damage/trigger wiping the party delegates tribunal.judge (live since
+##   T26: returned/hollowed MSGs + autosave).
 ## - site04 sweet-phial scent branch: sweet_phial is a valuable found in
 ##   site04, and no production command moves found_item pool entries into a
 ##   member kit for use_item during site phase; the branch is implemented
@@ -407,10 +407,10 @@ func test_site_choose_rejects_option_key_regression() -> void:
 	Paths.remove_tree(home)
 
 
-# --- 2. damage / heal / dice / wipe tribunal lock --------------------------
+# --- 2. damage / heal / dice / wipe tribunal judge -------------------------
 
 
-func test_damage_heal_dice_wipe_and_tribunal_lock() -> void:
+func test_damage_heal_dice_wipe_and_tribunal() -> void:
 	var pair := _fresh("damage")
 	var j = pair[0]
 	var home: String = pair[1]
@@ -465,7 +465,8 @@ func test_damage_heal_dice_wipe_and_tribunal_lock() -> void:
 		)
 	Paths.remove_tree(home)
 
-	# Wipe: damage kills all living; judge delegates to T26 (locked record).
+	# Wipe: damage kills all living; judge (live since T26) judges every
+	# mustered member in roster order and autosaves at post 1.
 	var pair2 := _fresh("wipe")
 	var j2 = pair2[0]
 	var home2: String = pair2[1]
@@ -473,16 +474,55 @@ func test_damage_heal_dice_wipe_and_tribunal_lock() -> void:
 	_do(j2, "post.leave", {}, "leave wipe")
 	var e2 = j2.e
 	_direct_enter(j2, "site01")
+	var draws2: int = e2.rng.log.size()
 	var wipe: Variant = j2.e.call_director(
 		"scripts", "execute", {"actions": [{"verb": "damage", "amount": 999}]}
 	)
-	t.is_true(_is_err(wipe), "wipe returns error record")
-	t.eq((wipe as Dictionary).get("__err__", ""), "DomainError", "wipe error kind")
-	t.eq(_err_reason(wipe), "runtime_module_not_ported", "wipe T26 lock reason")
-	for m in e2.s["roster"]:
-		t.eq(m["vital"], "dead", "wiped member " + str(m["id"]) + " dead")
-		t.eq(m["hp_cur"], 0, "wiped member " + str(m["id"]) + " hp 0")
-	t.is_true(Support.party(e2, true).is_empty(), "no living party after wipe")
+	t.is_true(typeof(wipe) == TYPE_ARRAY, "wipe returns events array")
+	var wipe_events: Array = wipe if typeof(wipe) == TYPE_ARRAY else []
+	t.eq(wipe_events.size(), 7, "wipe emits six judge MSGs + autosave")
+	var wipe_msgs := [
+		["hollowed", 1], ["returned", 2], ["hollowed", 3],
+		["hollowed", 4], ["hollowed", 5], ["hollowed", 6],
+	]
+	for i in wipe_msgs.size():
+		t.eq(
+			_ev(wipe_events, i).get("kind", ""), "MSG",
+			"wipe MSG %d kind" % (i + 1)
+		)
+		t.eq(
+			_ev_data(wipe_events, i),
+			{
+				"txt_id": wipe_msgs[i][0],
+				"fmt": {"member": wipe_msgs[i][1]},
+			},
+			"wipe MSG %d payload" % (i + 1)
+		)
+	t.eq(_ev(wipe_events, 6).get("kind", ""), "SAVE_WRITTEN", "wipe autosave last")
+	t.eq(
+		_rng_draws_since(e2, draws2),
+		[
+			["d100", 89], ["d100", 45], ["d100", 77],
+			["d100", 64], ["d100", 75], ["d100", 59],
+		],
+		"wipe judge draw oracle"
+	)
+	t.eq(e2.s["phase"], "post", "wipe returns to post")
+	t.eq(e2.s["world"]["map_id"], "province", "wipe world map province")
+	t.eq(e2.s["world"]["pos"], [37, 24], "wipe world pos post 1")
+	t.is_null(e2.s["script_ctx"], "wipe clears script_ctx")
+	t.eq(e2.s["expedition"]["treasury"], 0, "wipe zeros treasury")
+	t.eq(_member(e2, 2)["vital"], "okay", "member2 returned okay")
+	t.eq(_member(e2, 2)["hp_cur"], 4, "member2 returned hp 4")
+	t.eq(_member(e2, 2)["attrs"]["con"], 16, "member2 con -1")
+	t.eq(_member(e2, 1)["vital"], "hollowed", "member1 hollowed")
+	t.eq(_member(e2, 1)["frozen"], true, "member1 frozen")
+	t.eq(_member(e2, 1)["level"], 20, "member1 level cap")
+	t.eq(_member(e2, 1)["hp_max"], 231, "member1 hp_max 231")
+	t.is_true(
+		not Support.party(e2, true).is_empty(),
+		"judge leaves returned members alive"
+	)
 	Paths.remove_tree(home2)
 
 
@@ -875,8 +915,8 @@ func test_site01_stash_pantry_and_site06_rows() -> void:
 	t.eq(e2.rng.log.size(), draws2, "heal row consumes no rng")
 	Paths.remove_tree(home2)
 
-	# site06 lens row: 2d8 hits every living member; fresh party wipes ->
-	# damage delegate to T26 tribunal.judge (locked) returns error record.
+	# site06 lens row: 2d8 kills every living member; judge (live since T26)
+	# judges all mustered members and autosaves at post 1.
 	var pair3 := _fresh("site06_lens")
 	var j3 = pair3[0]
 	var home3: String = pair3[1]
@@ -888,15 +928,47 @@ func test_site01_stash_pantry_and_site06_rows() -> void:
 	var lens: Variant = e3.call_director(
 		"scripts", "run_square", {"site": "site06", "x": 12, "y": 8}
 	)
-	t.is_true(_is_err(lens), "lens wipe returns error record")
-	t.eq(_err_reason(lens), "runtime_module_not_ported", "lens T26 lock reason")
-	var lens_draws := _rng_draws_since(e3, draws3)
-	t.eq(lens_draws.size(), 6, "lens draws 2d8 per living member")
-	for row in lens_draws:
-		t.eq(row[0], "2d8", "lens draw dist")
-	for m in e3.s["roster"]:
-		t.eq(m["vital"], "dead", "lens member " + str(m["id"]) + " dead")
-		t.eq(m["hp_cur"], 0, "lens member " + str(m["id"]) + " hp 0")
+	t.is_true(typeof(lens) == TYPE_ARRAY, "lens wipe returns events array")
+	var lens_events: Array = lens if typeof(lens) == TYPE_ARRAY else []
+	t.eq(lens_events.size(), 7, "lens wipe emits six judge MSGs + autosave")
+	var lens_msgs := [
+		["hollowed", 1], ["hollowed", 2], ["hollowed", 3],
+		["returned", 4], ["returned", 5], ["hollowed", 6],
+	]
+	for i in lens_msgs.size():
+		t.eq(
+			_ev(lens_events, i).get("kind", ""), "MSG",
+			"lens MSG %d kind" % (i + 1)
+		)
+		t.eq(
+			_ev_data(lens_events, i),
+			{
+				"txt_id": lens_msgs[i][0],
+				"fmt": {"member": lens_msgs[i][1]},
+			},
+			"lens MSG %d payload" % (i + 1)
+		)
+	t.eq(_ev(lens_events, 6).get("kind", ""), "SAVE_WRITTEN", "lens autosave last")
+	t.eq(
+		_rng_draws_since(e3, draws3),
+		[
+			["2d8", 14], ["2d8", 10], ["2d8", 7],
+			["2d8", 10], ["2d8", 6], ["2d8", 13],
+			["d100", 92], ["d100", 50], ["d100", 86],
+			["d100", 45], ["d100", 3], ["d100", 60],
+		],
+		"lens wipe 2d8 + judge draw oracle"
+	)
+	t.eq(e3.s["phase"], "post", "lens wipe phase post")
+	t.eq(e3.s["world"]["map_id"], "province", "lens wipe province")
+	t.eq(e3.s["world"]["pos"], [37, 24], "lens wipe post 1 pos")
+	t.is_null(e3.s["script_ctx"], "lens wipe clears script_ctx")
+	t.eq(_member(e3, 4)["vital"], "okay", "lens member4 returned")
+	t.eq(_member(e3, 4)["hp_cur"], 4, "lens member4 hp 4")
+	t.eq(_member(e3, 5)["vital"], "okay", "lens member5 returned")
+	t.eq(_member(e3, 5)["hp_cur"], 3, "lens member5 hp 3")
+	t.eq(_member(e3, 1)["vital"], "hollowed", "lens member1 hollowed")
+	t.eq(_member(e3, 1)["frozen"], true, "lens member1 frozen")
 	Paths.remove_tree(home3)
 
 
