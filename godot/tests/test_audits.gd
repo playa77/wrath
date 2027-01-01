@@ -1,4 +1,4 @@
-# Version: 0.2.0 | 2026-12-31
+# Version: 0.3.0-dev | 2027-01-01
 ## Task 27 audits: (a) golden event-payload audit, (b) the sim-purity scan
 ## moved from the T10 scan in test_contracts_gd.gd and re-run over
 ## res://sim/** including directors, (c) verb-table equality against
@@ -252,10 +252,36 @@ func test_sim_purity() -> void:
 	t.is_true(saw_director, "the scan reaches res://sim/directors")
 	var project := FileAccess.get_file_as_string("res://project.godot")
 	t.is_true(project != "", "project.godot readable")
-	t.is_true(
-		not project.contains("[autoload]"),
-		"project.godot declares no autoloads (sim purity / no autoloads)"
+	var autoloads := {}
+	var in_autoload := false
+	for raw_line in project.split("\n"):
+		var line := raw_line.strip_edges()
+		if line.begins_with("[") and line.ends_with("]"):
+			in_autoload = line == "[autoload]"
+			continue
+		if not in_autoload or line == "" or line.begins_with(";"):
+			continue
+		var eq := line.find("=")
+		if eq <= 0:
+			continue
+		var key := line.substr(0, eq).strip_edges()
+		var value := line.substr(eq + 1).strip_edges()
+		if value.length() >= 2 and value.begins_with("\"") and value.ends_with("\""):
+			value = value.substr(1, value.length() - 2)
+		autoloads[key] = value
+	var autoload_keys: Array = autoloads.keys()
+	autoload_keys.sort()
+	t.eq(
+		autoload_keys,
+		["Config", "Content", "Game", "Saves"],
+		"project.godot declares exactly the four autoloads"
 	)
+	for key in autoload_keys:
+		t.eq(
+			autoloads[key],
+			"*res://autoload/%s.gd" % str(key).to_lower(),
+			"%s autoload points at its script" % str(key)
+		)
 
 
 # --- (c) verb-table equality against Python VERBS ---------------------------
