@@ -1062,23 +1062,25 @@ func test_direct_enter_site10_day_moves_exit_cost_and_default_save() -> void:
 	t.eq(e.s["clock_days"], 1, "move 10 advances clock to 1")
 	t.eq(e.s["expedition"]["time_out_days"], 1, "move 10 advances time_out")
 	t.eq(int(e.s["roster"][0]["age_days"]), 7201, "move 10 ages member 1")
-	# 11th move to [15,12] is a scripted hermit menu square: T24 lock.
-	_expect_error(
-		j, "site.move", {"dir": "N"}, "runtime_module_not_ported",
-		"scripted square locked until T24"
-	)
+	# 11th move to [15,12] triggers the live scripted hermit menu (T24).
+	var herm := _do(j, "site.move", {"dir": "N"}, "11th move hermit menu")
+	t.eq(herm.size(), 2, "11th move MAP + MENU")
+	t.eq(_ev(herm, 0).get("kind", ""), "MAP", "11th move MAP first")
+	t.eq(_ev(herm, 1).get("kind", ""), "MENU", "11th move MENU second")
+	t.eq(_ev_data(herm, 1).get("menu_id", ""), "hermit", "11th move hermit menu")
 	st = e.s["world"]["sites"]["site10"]
-	t.eq(st["moves"], 10, "rollback keeps moves 10")
-	t.eq(e.s["world"]["pos"], [15, 13], "rollback keeps pos")
-	# Exit at moves 10: no extra exit day cost.
-	var exit_res := _do(j, "site.exit", {"save_state": true}, "exit at moves 10")
+	t.eq(st["moves"], 11, "11th move increments moves 11")
+	t.eq(e.s["world"]["pos"], [15, 12], "11th move pos [15,12]")
+	t.eq(e.s["script_ctx"]["id"], "hermit", "11th move hermit script_ctx")
+	# Exit at moves 11: no extra exit day cost.
+	var exit_res := _do(j, "site.exit", {"save_state": true}, "exit at moves 11")
 	t.eq(_ev_data(exit_res, 0).get("menu_id", ""), "trail", "exit trail menu")
-	t.eq(e.s["clock_days"], 1, "exit at moves 10 does not add a day")
+	t.eq(e.s["clock_days"], 1, "exit at moves 11 does not add a day")
 	t.eq(e.s["expedition"]["time_out_days"], 1, "time_out stays 1")
 	t.eq(e.s["world"]["map_id"], "province", "exit map province")
 	t.eq(e.s["world"]["pos"], [37, 24], "exit pos")
 	t.eq(e.s["phase"], "trail", "exit phase trail")
-	t.eq(st["saved"]["moves"], 10, "saved snapshot moves 10")
+	t.eq(st["saved"]["moves"], 11, "saved snapshot moves 11")
 	Paths.remove_tree(home)
 
 	# Early exit: save_state false skips snapshot; omitted defaults true.
@@ -1248,8 +1250,8 @@ func test_scripts_gates_and_run_square_minimal_slice() -> void:
 		[{"flag": "fastness_reached"}, false, "flag unset"],
 		[{"not_flag": "fastness_reached"}, true, "not_flag unset"],
 		[{"once": "o"}, true, "once unset"],
-		[{"dead_set": "site01.set1"}, false, "dead_set absent"],
-		[{"dead_set": "other"}, false, "dead_set other"],
+		[{"dead_set": "site01.set1"}, true, "dead_set absent passes"],
+		[{"dead_set": "other"}, true, "dead_set other passes"],
 		[{}, true, "empty gate"],
 	]
 	for row in calls:
@@ -1274,30 +1276,29 @@ func test_scripts_gates_and_run_square_minimal_slice() -> void:
 	)
 	t.eq(typeof(empty_sq), TYPE_ARRAY, "run_square no rows returns Array")
 	t.eq(empty_sq, [], "run_square no rows returns empty")
-	# dead_set-gated row evaluates false while dead_sets is empty -> [].
+	# dead_set-gated row is active while dead_sets is empty (Python oracle):
+	# combat begins on the square.
 	var gated_sq: Variant = e.call_director(
 		"scripts", "run_square", {"site": "site01", "x": 5, "y": 18}
 	)
-	t.eq(gated_sq, [], "run_square dead_set row gated off")
+	t.is_true(typeof(gated_sq) == TYPE_ARRAY, "run_square dead_set row returns events")
+	t.eq(e.s["phase"], "encounter", "run_square dead_set row begins encounter")
 	# Wrong-typed coordinates match nothing (type-safe equality).
 	var typed_sq: Variant = e.call_director(
 		"scripts", "run_square", {"site": "site01", "x": "15", "y": 21}
 	)
 	t.eq(typed_sq, [], "run_square string x matches nothing")
-	# Matching row -> T24 lock DomainError record.
-	var locked_sq: Variant = e.call_director(
+	# Matching msg row executes live (T24): literal message event.
+	var msg_sq: Variant = e.call_director(
 		"scripts", "run_square", {"site": "site01", "x": 6, "y": 19}
 	)
-	t.is_true(
-		typeof(locked_sq) == TYPE_DICTIONARY
-		and (locked_sq as Dictionary).has("__err__"),
-		"run_square matching row returns error record"
-	)
-	if typeof(locked_sq) == TYPE_DICTIONARY:
-		t.eq((locked_sq as Dictionary).get("__err__", ""), "DomainError", "err kind")
+	t.is_true(typeof(msg_sq) == TYPE_ARRAY, "run_square matching row returns events")
+	if typeof(msg_sq) == TYPE_ARRAY:
+		t.eq((msg_sq as Array).size(), 1, "msg row one event")
 		t.eq(
-			(locked_sq as Dictionary).get("reason", ""),
-			"runtime_module_not_ported", "err reason"
+			_ev_data(msg_sq, 0),
+			{"txt_id": "Warning — Danger lies beyond.", "fmt": {}},
+			"msg row literal payload"
 		)
 	# Unknown site / missing args -> error record, never a crash.
 	var unknown_site: Variant = e.call_director(
@@ -1484,8 +1485,8 @@ func test_site_enter_guards_and_script_error_propagation() -> void:
 	)
 	Paths.remove_tree(home)
 
-	# site02 entry is safe; moving S onto [15,2] hits a scripted row -> T24 lock
-	# error propagates through sites.move and dispatch rolls the move back.
+	# site02 entry is safe; moving S onto [15,2] executes the live script row
+	# (once-gated treasure t5 row) through sites.move.
 	var pair2 := _fresh("site02_lock")
 	var j2 = pair2[0]
 	var home2: String = pair2[1]
@@ -1497,15 +1498,14 @@ func test_site_enter_guards_and_script_error_propagation() -> void:
 	t.eq(typeof(enter02), TYPE_ARRAY, "site02 direct enter events")
 	t.eq((enter02 as Array).size(), 2, "site02 MAP + MENU")
 	t.eq(e2.s["phase"], "site", "site02 phase site")
-	_expect_error(
-		j2, "site.move", {"dir": "S"}, "runtime_module_not_ported",
-		"scripted square propagates error through sites.move"
-	)
-	t.eq(e2.s["world"]["pos"], [15, 1], "site02 rollback keeps pos")
-	t.eq(e2.s["world"]["sites"]["site02"]["moves"], 0, "site02 rollback keeps moves")
+	var moved02 := _do(j2, "site.move", {"dir": "S"}, "site02 scripted square")
+	t.eq(_ev(moved02, 0).get("kind", ""), "MAP", "site02 move MAP first")
+	t.eq(e2.s["world"]["pos"], [15, 2], "site02 move advances to [15,2]")
+	t.eq(e2.s["world"]["sites"]["site02"]["moves"], 1, "site02 move increments moves")
+	t.eq(e2.s["flags"].get("site02.stash.15.2", false), true, "site02 once flag set live")
 	Paths.remove_tree(home2)
 
-	# site07 entry itself is a drowned_gate scripted menu -> T24-locked enter.
+	# site07 entry itself is a live drowned_gate scripted menu.
 	var pair3 := _fresh("site07_lock")
 	var j3 = pair3[0]
 	var home3: String = pair3[1]
@@ -1513,14 +1513,9 @@ func test_site_enter_guards_and_script_error_propagation() -> void:
 	for mid in range(1, 7):
 		_do(j3, "chr.add", {"member": mid}, "site07 add " + str(mid))
 	var enter07: Variant = _direct_enter(j3, "site07")
-	t.is_true(
-		typeof(enter07) == TYPE_DICTIONARY
-		and (enter07 as Dictionary).has("__err__"),
-		"site07 scripted entry returns T24 error record"
-	)
-	if typeof(enter07) == TYPE_DICTIONARY:
-		t.eq(
-			(enter07 as Dictionary).get("reason", ""),
-			"runtime_module_not_ported", "site07 entry T24 reason"
-		)
+	t.is_true(typeof(enter07) == TYPE_ARRAY, "site07 scripted entry returns events")
+	if typeof(enter07) == TYPE_ARRAY:
+		t.eq((enter07 as Array).size(), 2, "site07 MAP + drowned_gate MENU")
+		t.eq(_ev_data(enter07, 1).get("menu_id", ""), "drowned_gate", "site07 entry menu")
+		t.eq(j3.e.s["script_ctx"]["id"], "drowned_gate", "site07 entry script_ctx")
 	Paths.remove_tree(home3)
