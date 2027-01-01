@@ -8,7 +8,7 @@
 ## entries, then single-character keys). translate_event is the Godot input
 ## adapter: registered InputMap actions win when present (guarded with
 ## has_action, since fresh headless trees define no custom actions), then
-## InputEventKey keycodes and InputEventJoypadButton fallbacks.
+## InputEventKey keycodes, InputEventJoypadButton and mouse wheel fallbacks.
 class_name InputTokens
 extends RefCounted
 
@@ -79,7 +79,7 @@ static func translate_key_name(name: String) -> Variant:
 
 ## Translate a Godot InputEvent into a token, or null when it maps to none.
 ## Checked in order: configured InputMap actions (only when the action is
-## registered), keyboard keys, joypad buttons.
+## registered), keyboard keys, joypad buttons, mouse wheel.
 static func translate_event(event: InputEvent) -> Variant:
 	if event == null:
 		return null
@@ -92,6 +92,8 @@ static func translate_event(event: InputEvent) -> Variant:
 		return _translate_key_event(event as InputEventKey)
 	if event is InputEventJoypadButton:
 		return _translate_joypad_button(event as InputEventJoypadButton)
+	if event is InputEventMouseButton:
+		return _translate_mouse_button(event as InputEventMouseButton)
 	return null
 
 
@@ -142,6 +144,17 @@ static func _translate_key_event(event: InputEventKey) -> Variant:
 		var ch := String.chr(event.unicode)
 		if ch != "":
 			return {"kind": "text", "value": ch}
+	return null
+
+
+static func _translate_mouse_button(event: InputEventMouseButton) -> Variant:
+	if not event.pressed:
+		return null
+	match event.button_index:
+		MOUSE_BUTTON_WHEEL_DOWN:
+			return {"kind": "page", "value": 1}
+		MOUSE_BUTTON_WHEEL_UP:
+			return {"kind": "page", "value": -1}
 	return null
 
 
