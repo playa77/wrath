@@ -166,36 +166,75 @@ func _append_compact(kind: String, value: Variant) -> void:
 	if typeof(value) == TYPE_DICTIONARY:
 		var d: Dictionary = value
 		var display_name := str(d.get("name", ""))
+		var prof := str(d.get("profession", "")).replace("_", " ")
+		if display_name == "" and prof != "":
+			# Production recruit candidates are member dicts with a blank name
+			# until the name form is accepted; mirror the member fallback.
+			display_name = "Recruit"
 		if display_name != "":
-			var prof := str(d.get("profession", "")).replace("_", " ")
 			if prof != "":
 				_lines.append("%s: %s / %s" % [label, display_name, prof])
 			else:
 				_lines.append("%s: %s" % [label, display_name])
+		elif _is_assessment_row(d):
+			_lines.append("%s: %s" % [label, _compact_row(d)])
 		else:
-			var parts: Array = []
-			for k in d:
-				parts.append("%s: %s" % [str(k), _py_str(d[k])])
-			_lines.append("%s: %s" % [label, ", ".join(parts)])
+			_lines.append("%s: %s" % [label, "Recruit"])
 	elif typeof(value) == TYPE_ARRAY:
 		var parts: Array = []
 		for row_v in value:
+			var part := ""
 			if typeof(row_v) == TYPE_DICTIONARY:
-				var row: Dictionary = row_v
-				if str(row.get("name", "")) != "":
-					parts.append(str(row["name"]))
-				elif row.has("id"):
-					parts.append(_py_str(row["id"]))
-				else:
-					var inner: Array = []
-					for k in row:
-						inner.append("%s %s" % [str(k), _py_str(row[k])])
-					parts.append(" ".join(inner))
+				part = _compact_row(row_v)
 			else:
-				parts.append(_py_str(row_v))
+				part = _compact_scalar(row_v)
+			if part != "":
+				parts.append(part)
 		_lines.append("%s: %s" % [label, ", ".join(parts)])
 	else:
-		_lines.append("%s: %s" % [label, _py_str(value)])
+		_lines.append("%s: %s" % [label, _compact_scalar(value)])
+
+
+func _is_assessment_row(row: Dictionary) -> bool:
+	return row.has("tier") or row.has("hp_band")
+
+
+## One compact row: name (or "name / profession"), assessment fields, id, or
+## scalar-only key/value pairs. Never dumps nested containers into the log.
+func _compact_row(row: Dictionary) -> String:
+	var row_name := str(row.get("name", ""))
+	if row_name != "":
+		var prof := str(row.get("profession", "")).replace("_", " ")
+		if prof != "":
+			return "%s / %s" % [row_name, prof]
+		return row_name
+	if _is_assessment_row(row):
+		var bits: Array = []
+		if row.has("id"):
+			bits.append(_compact_scalar(row["id"]))
+		if row.has("tier"):
+			bits.append(_compact_scalar(row["tier"]))
+		if row.has("hp_band"):
+			bits.append("(%s)" % _compact_scalar(row["hp_band"]))
+		if not bits.is_empty():
+			return " ".join(bits)
+	if row.has("id"):
+		return _compact_scalar(row["id"])
+	var inner: Array = []
+	for k in row:
+		var v: Variant = row[k]
+		if typeof(v) == TYPE_DICTIONARY or typeof(v) == TYPE_ARRAY:
+			continue
+		inner.append("%s %s" % [str(k), _compact_scalar(v)])
+	return " ".join(inner)
+
+
+## Scalar rendering for compact lines; containers render empty rather than a
+## raw Godot dict/array dump.
+static func _compact_scalar(value: Variant) -> String:
+	if typeof(value) == TYPE_DICTIONARY or typeof(value) == TYPE_ARRAY:
+		return ""
+	return _py_str(value)
 
 
 func _trim() -> void:

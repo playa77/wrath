@@ -293,6 +293,62 @@ func test_field_notes_renders_events_inspect_and_caps_lines() -> void:
 	Paths.remove_tree(home)
 
 
+func test_field_notes_compacts_real_empty_name_candidate_and_assessment() -> void:
+	var home := _home("candidate")
+	var j = Journey.new(home, 7)
+	var lookup := _text_lookup(j.e.regs)
+	j.do("session.new")
+	j.do("chr.begin_recruit")
+	j.do("chr.pick_strain", {"strain": "club_stock"})
+	var pick_events: Array = j.do("chr.pick_profession", {"prof": "white_hunter"})
+	var candidate_event: Dictionary = {}
+	for event_v in pick_events:
+		if typeof(event_v) != TYPE_DICTIONARY:
+			continue
+		var ev: Dictionary = event_v
+		var ev_data_v: Variant = ev.get("data", {})
+		if (
+			str(ev.get("kind", "")) == "STATE"
+			and typeof(ev_data_v) == TYPE_DICTIONARY
+			and (ev_data_v as Dictionary).has("candidate")
+		):
+			candidate_event = ev
+	t.is_true(not candidate_event.is_empty(), "production emitted candidate STATE")
+	var ev_data2_v: Variant = candidate_event.get("data", {})
+	var ev_data2: Dictionary = ev_data2_v if typeof(ev_data2_v) == TYPE_DICTIONARY else {}
+	var cand_v: Variant = ev_data2.get("candidate", {})
+	var cand: Dictionary = cand_v if typeof(cand_v) == TYPE_DICTIONARY else {}
+	t.eq(str(cand.get("name", "missing")), "", "real candidate is empty-name before accept")
+	t.is_true(str(cand.get("profession", "")) != "", "real candidate has a profession")
+	var notes = _load_scene("res://ui/field_notes.tscn")
+	if notes == null:
+		Paths.remove_tree(home)
+		return
+	notes.append_events([
+		candidate_event,
+		Events.state({"assessment": [{"id": 1, "tier": "low", "hp_band": 10}]}),
+	], lookup)
+	var candidate_line := ""
+	var assessment_line := ""
+	for line in notes.lines():
+		var s := str(line)
+		if s.begins_with("Candidate:"):
+			candidate_line = s
+		if s.begins_with("Assessment:"):
+			assessment_line = s
+	t.is_true(candidate_line != "", "candidate compact line present")
+	t.is_true(candidate_line.contains("Recruit"), "empty-name candidate falls back to Recruit")
+	t.is_true(candidate_line.contains("white hunter"), "candidate profession humanized")
+	t.is_true(not candidate_line.contains("{"), "candidate line has no raw dict dump")
+	t.is_true(not candidate_line.contains("attrs"), "candidate line has no attrs dump")
+	t.is_true(assessment_line != "", "assessment compact line present")
+	t.is_true(assessment_line.contains("low"), "assessment tier visible")
+	t.is_true(assessment_line.contains("10"), "assessment hp band visible")
+	t.is_true(not assessment_line.contains("{"), "assessment line has no raw dict dump")
+	notes.free()
+	Paths.remove_tree(home)
+
+
 func test_figures_panel_shows_treasury_score_day_coords_and_party_kit() -> void:
 	var home := _home("figures")
 	var j = Journey.new(home, 7)
