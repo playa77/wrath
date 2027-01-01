@@ -120,7 +120,7 @@ func _build_row(row: Dictionary, option_v: Variant) -> void:
 	var button := Button.new()
 	button.name = "SlotButton"
 	button.text = str(row["label"])
-	button.focus_mode = Control.FOCUS_ALL
+	button.focus_mode = Control.FOCUS_NONE
 	if typeof(option_v) == TYPE_DICTIONARY:
 		button.pressed.connect(_press_option.bind(option_v as Dictionary))
 	line.add_child(button)

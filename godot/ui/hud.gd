@@ -212,6 +212,16 @@ func handle_token(token: Variant, menu_controller) -> Variant:
 	return menu_controller.handle_token(token)
 
 
+## Forward a semantic input token to the menu panel's explicit selection
+## navigation. Returns true when the panel consumed it (direction/enter on a
+## menu option); false leaves the token to the menu controller.
+func handle_navigation(token: Variant) -> bool:
+	_ensure_built()
+	if _menu_panel == null:
+		return false
+	return bool(_menu_panel.handle_navigation(token))
+
+
 func world_view() -> Node2D:
 	_ensure_built()
 	return _world

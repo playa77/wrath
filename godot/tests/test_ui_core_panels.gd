@@ -136,15 +136,11 @@ func test_menu_panel_boot_press_focus_and_form_refresh() -> void:
 	for i in buttons.size():
 		var b: Button = buttons[i]
 		t.is_true(b is Button, "button type")
-		t.eq(b.focus_mode, Control.FOCUS_ALL, "focus mode all")
-		t.is_true(b.focus_neighbor_top != NodePath(""), "top neighbor set")
-		t.is_true(b.focus_neighbor_bottom != NodePath(""), "bottom neighbor set")
-		t.is_true(b.focus_neighbor_left != NodePath(""), "left neighbor set")
-		t.is_true(b.focus_neighbor_right != NodePath(""), "right neighbor set")
-		t.eq(b.get_node(b.focus_neighbor_bottom), buttons[(i + 1) % buttons.size()], "bottom neighbor")
-		t.eq(b.get_node(b.focus_neighbor_top), buttons[(i - 1 + buttons.size()) % buttons.size()], "top neighbor")
-		t.eq(b.get_node(b.focus_neighbor_right), buttons[(i + 1) % buttons.size()], "right neighbor")
-		t.eq(b.get_node(b.focus_neighbor_left), buttons[(i - 1 + buttons.size()) % buttons.size()], "left neighbor")
+		t.eq(b.focus_mode, Control.FOCUS_NONE, "focus mode none")
+		t.eq(b.focus_neighbor_top, NodePath(""), "no top focus neighbor")
+		t.eq(b.focus_neighbor_bottom, NodePath(""), "no bottom focus neighbor")
+		t.eq(b.focus_neighbor_left, NodePath(""), "no left focus neighbor")
+		t.eq(b.focus_neighbor_right, NodePath(""), "no right focus neighbor")
 	buttons[0].emit_signal("pressed")
 	t.eq(emitted.size(), 1, "one command emitted")
 	if emitted.size() == 1:
@@ -187,11 +183,310 @@ func test_menu_panel_boot_press_focus_and_form_refresh() -> void:
 	t.eq(single.size(), 1, "single option button")
 	if single.size() == 1:
 		var sb: Button = single[0]
-		t.eq(sb.get_node(sb.focus_neighbor_top), sb, "single wraps top to self")
-		t.eq(sb.get_node(sb.focus_neighbor_bottom), sb, "single wraps bottom to self")
-		t.eq(sb.get_node(sb.focus_neighbor_left), sb, "single wraps left to self")
-		t.eq(sb.get_node(sb.focus_neighbor_right), sb, "single wraps right to self")
+		t.eq(sb.focus_mode, Control.FOCUS_NONE, "single option focus none")
 	panel.free()
+
+
+func test_menu_panel_selection_navigation_and_enter_activation() -> void:
+	var regs := ContentLoad.load_all("res://content")
+	var palette := Palette.new(regs)
+	var controller = MenuController.new(regs)
+	var panel = _load_scene("res://ui/menu_panel.tscn")
+	if panel == null:
+		return
+	var emitted: Array = []
+	panel.command_emitted.connect(func(cmd): emitted.append(cmd))
+	panel.bind(controller, palette)
+	t.eq(panel.selected_index(), 0, "initial selection 0")
+	var buttons: Array = panel.option_buttons()
+	t.eq(buttons.size(), 4, "four boot buttons")
+	for b in buttons:
+		t.eq((b as Button).focus_mode, Control.FOCUS_NONE, "boot button focus none")
+		t.eq((b as Button).get_meta("selected", false), b == buttons[0], "selected meta follows index")
+	var first_button: Button = buttons[0]
+	t.is_true(
+		first_button.has_theme_color_override("font_color"),
+		"selected button has highlight tint"
+	)
+	t.eq(
+		first_button.get_theme_color("font_color"),
+		palette.rgb("sun_gold"),
+		"selected button highlight is sun_gold"
+	)
+	# Direction tokens move the selection with wrap-around; no command emitted.
+	t.eq(panel.handle_navigation(_tok("DOWN")), true, "down moves selection")
+	t.eq(panel.selected_index(), 1, "selection moved to second option")
+	t.eq(buttons[0].has_theme_color_override("font_color"), false, "old highlight cleared")
+	t.is_true(
+		buttons[1].has_theme_color_override("font_color"),
+		"new option highlighted"
+	)
+	t.eq(panel.handle_navigation(_tok("UP")), true, "up moves selection")
+	t.eq(panel.selected_index(), 0, "selection moved back to first option")
+	t.eq(panel.handle_navigation(_tok("UP")), true, "up wraps")
+	t.eq(panel.selected_index(), 3, "wrap to last option")
+	t.eq(panel.handle_navigation(_tok("DOWN")), true, "down wraps")
+	t.eq(panel.selected_index(), 0, "wrap back to first option")
+	t.eq(panel.handle_navigation(_tok("RIGHT")), true, "right moves selection")
+	t.eq(panel.selected_index(), 1, "right selects next option")
+	t.eq(panel.handle_navigation(_tok("LEFT")), true, "left moves selection")
+	t.eq(panel.selected_index(), 0, "left selects previous option")
+	t.eq(emitted.size(), 0, "direction navigation emits no command")
+	# Enter activates the selected option exactly like pressing its button.
+	panel.select_option(1)
+	t.eq(panel.selected_index(), 1, "select_option sets index")
+	emitted.clear()
+	t.eq(panel.handle_navigation(_tok("ENTER")), true, "enter handled by selection")
+	t.eq(emitted.size(), 1, "enter emits exactly one command")
+	if emitted.size() == 1:
+		t.eq(
+			emitted[0],
+			{"verb": "menu.choose", "actor": null, "args": {"menu_id": "save_slots"}},
+			"enter activates selected option command"
+		)
+	# Opening a new descriptor (or reopening) resets selection to 0.
+	controller.open("post")
+	panel.refresh()
+	t.eq(panel.selected_index(), 0, "new menu ident resets selection")
+	panel.select_option(2)
+	t.eq(panel.selected_index(), 2, "selection moved on post menu")
+	controller.open("post")
+	panel.refresh()
+	t.eq(panel.selected_index(), 0, "reopening descriptor resets selection")
+	# Single option menu still wraps selection on any direction.
+	controller.open({
+		"id": "single",
+		"title": "Only One",
+		"options": [{"key": "X", "label": "Solo", "verb": "session.demo", "args": {}}],
+	})
+	panel.refresh()
+	t.eq(panel.selected_index(), 0, "single option starts selected")
+	emitted.clear()
+	t.eq(panel.handle_navigation(_tok("DOWN")), true, "single option direction handled")
+	t.eq(panel.selected_index(), 0, "single option selection wraps to self")
+	t.eq(panel.handle_navigation(_tok("ENTER")), true, "single option enter handled")
+	t.eq(emitted.size(), 1, "single option enter emits one command")
+	if emitted.size() == 1:
+		t.eq(emitted[0], {"verb": "session.demo", "actor": null, "args": {}}, "single option command")
+	panel.free()
+
+
+func test_menu_panel_navigation_yields_to_forms_and_trail_site_movement() -> void:
+	var regs := ContentLoad.load_all("res://content")
+	var palette := Palette.new(regs)
+	var controller = MenuController.new(regs)
+	var panel = _load_scene("res://ui/menu_panel.tscn")
+	if panel == null:
+		return
+	var emitted: Array = []
+	panel.command_emitted.connect(func(cmd): emitted.append(cmd))
+	panel.bind(controller, palette)
+	# Enter the Withdraw form through the mouse-press path.
+	controller.open("credit")
+	panel.refresh()
+	var credit_buttons: Array = panel.option_buttons()
+	var withdraw_btn: Button = null
+	for b in credit_buttons:
+		if (b as Button).text.contains("Withdraw"):
+			withdraw_btn = b
+	t.is_true(withdraw_btn != null, "withdraw button present")
+	if withdraw_btn != null:
+		withdraw_btn.emit_signal("pressed")
+	t.eq(emitted.size(), 0, "form opening emits no command")
+	t.is_true(controller.form != null, "controller form active")
+	t.eq(
+		panel.handle_navigation(_tok("DOWN")),
+		false,
+		"form mode leaves direction tokens to controller"
+	)
+	t.eq(
+		panel.handle_navigation(_tok("ENTER")),
+		false,
+		"form mode leaves enter tokens to controller"
+	)
+	controller.handle_token(_tok("1"))
+	controller.handle_token(_tok("ENTER"))
+	controller.handle_token(_tok("5"))
+	var withdraw_cmd = controller.handle_token(_tok("ENTER"))
+	t.eq(
+		withdraw_cmd,
+		{"verb": "credit.withdraw", "actor": null, "args": {"member": 1, "amount": 5}},
+		"typing and enter still complete form through controller"
+	)
+	# Trail menu: direction tokens are movement, not selection.
+	controller.phase = "trail"
+	controller.open("trail")
+	panel.refresh()
+	for b in panel.option_buttons():
+		t.eq((b as Button).focus_mode, Control.FOCUS_NONE, "trail button focus none")
+	t.eq(
+		panel.handle_navigation(_tok("UP")),
+		false,
+		"trail direction navigation yields to movement"
+	)
+	t.eq(panel.selected_index(), 0, "trail direction does not move selection")
+	var trail_buttons: Array = panel.option_buttons()
+	t.is_true(trail_buttons.size() >= 4, "trail options present")
+	if trail_buttons.size() >= 4:
+		trail_buttons[3].emit_signal("pressed")
+	t.eq(emitted.size(), 1, "trail button press emits command")
+	if emitted.size() == 1:
+		t.eq(
+			emitted[0],
+			{"verb": "trail.camp_rest", "actor": null, "args": {}},
+			"trail button command"
+		)
+	t.eq(
+		panel.handle_navigation(_tok("LEFT")),
+		false,
+		"trail movement still yielded after button press"
+	)
+	t.eq(
+		controller.handle_token(_tok("LEFT")),
+		{"verb": "trail.move", "actor": null, "args": {"dir": "W"}},
+		"trail movement command after button press"
+	)
+	# Site menu: same movement ownership.
+	controller.phase = "site"
+	controller.open("site")
+	panel.refresh()
+	t.eq(
+		panel.handle_navigation(_tok("DOWN")),
+		false,
+		"site direction navigation yields to movement"
+	)
+	t.eq(
+		controller.handle_token(_tok("DOWN")),
+		{"verb": "site.move", "actor": null, "args": {"dir": "S"}},
+		"site movement command after navigation decline"
+	)
+	panel.free()
+
+
+func test_menu_panel_enter_defers_to_controller_priority_semantics() -> void:
+	var regs := ContentLoad.load_all("res://content")
+	var palette := Palette.new(regs)
+	var controller = MenuController.new(regs)
+	var panel = _load_scene("res://ui/menu_panel.tscn")
+	if panel == null:
+		return
+	var emitted: Array = []
+	panel.command_emitted.connect(func(cmd): emitted.append(cmd))
+	panel.bind(controller, palette)
+	# Combat round_ready: ENTER-key option wins over the highlighted Redo option.
+	controller.open({
+		"id": "round_ready",
+		"title": "Round ready",
+		"options": [
+			{"key": "D", "label": "Redo", "verb": "cmb.redo", "args": {}},
+			{"key": "ENTER", "label": "Execute round", "verb": "menu.return", "args": {}},
+		],
+	})
+	panel.refresh()
+	t.eq(panel.selected_index(), 0, "round_ready selection starts on Redo")
+	emitted.clear()
+	t.eq(
+		panel.handle_navigation(_tok("ENTER")),
+		false,
+		"round_ready enter defers to controller ENTER-key priority"
+	)
+	t.eq(emitted.size(), 0, "round_ready enter emits no cmb.redo")
+	t.eq(
+		controller.handle_token(_tok("ENTER")),
+		{"verb": "menu.return", "actor": null, "args": {}},
+		"controller activates the ENTER-key Execute round option"
+	)
+	t.eq(panel.handle_navigation(_tok("DOWN")), true, "round_ready direction still navigates")
+	t.eq(panel.selected_index(), 1, "round_ready direction moves selection")
+	# Script prompt menus using site.choose keep the controller's explicit no-op.
+	controller.open({
+		"id": "script_prompt",
+		"title": "Prompt",
+		"options": [
+			{"key": "1", "label": "Accept", "verb": "site.choose", "args": {"option_index": 1}},
+			{"key": "2", "label": "Decline", "verb": "site.choose", "args": {"option_index": 2}},
+		],
+	})
+	panel.refresh()
+	emitted.clear()
+	t.eq(
+		panel.handle_navigation(_tok("ENTER")),
+		false,
+		"site.choose enter defers to controller no-op"
+	)
+	t.eq(emitted.size(), 0, "site.choose enter emits no choice command")
+	t.is_null(controller.handle_token(_tok("ENTER")), "controller site.choose Enter returns null")
+	# erase_confirm defaults to Yes; Enter must not trigger the destructive option.
+	controller.open("erase_confirm")
+	panel.refresh()
+	t.eq(panel.selected_index(), 0, "erase_confirm selection starts on Yes")
+	emitted.clear()
+	t.eq(
+		panel.handle_navigation(_tok("ENTER")),
+		false,
+		"erase_confirm enter defers to controller safe fallback"
+	)
+	t.eq(emitted.size(), 0, "erase_confirm enter emits no erase command")
+	t.eq(
+		controller.handle_token(_tok("ENTER")),
+		{"verb": "menu.return", "actor": null, "args": {}},
+		"controller erase_confirm Enter falls back to menu.return no-op"
+	)
+	# Shrinking a menu list clamps the highlighted index to the new last option.
+	controller.open({
+		"id": "shrink",
+		"title": "Shrink",
+		"options": [
+			{"key": "1", "label": "One", "verb": "session.demo", "args": {}},
+			{"key": "2", "label": "Two", "verb": "session.demo", "args": {}},
+			{"key": "3", "label": "Three", "verb": "session.demo", "args": {}},
+		],
+	})
+	panel.refresh()
+	panel.select_option(2)
+	t.eq(panel.selected_index(), 2, "selection on last of three options")
+	controller.options = (controller.options as Array).slice(0, 2)
+	panel.refresh()
+	t.eq(panel.selected_index(), 1, "selection clamps to last of two options")
+	panel.free()
+
+
+func test_panel_buttons_focus_none() -> void:
+	var regs := ContentLoad.load_all("res://content")
+	var palette := Palette.new(regs)
+	var controller = MenuController.new(regs)
+	var panel = _load_scene("res://ui/menu_panel.tscn")
+	if panel != null:
+		panel.bind(controller, palette)
+		for b in panel.option_buttons():
+			t.eq((b as Button).focus_mode, Control.FOCUS_NONE, "menu panel button focus none")
+		panel.free()
+	var slots = _load_scene("res://ui/save_slots_panel.tscn")
+	if slots != null:
+		controller.open("save_slots")
+		slots.bind([], controller)
+		for b in slots.slot_buttons():
+			t.eq((b as Button).focus_mode, Control.FOCUS_NONE, "slot button focus none")
+		slots.free()
+	var utilities = _load_scene("res://ui/utilities_panel.tscn")
+	if utilities != null:
+		controller.open("utilities")
+		utilities.bind(controller)
+		for b in utilities.option_buttons():
+			t.eq((b as Button).focus_mode, Control.FOCUS_NONE, "utilities button focus none")
+		utilities.free()
+	var config_panel = _load_scene("res://ui/config_panel.tscn")
+	if config_panel != null:
+		controller.open("config")
+		config_panel.bind(null, controller)
+		t.eq(
+			config_panel.window_scale_button.focus_mode,
+			Control.FOCUS_NONE,
+			"window scale button focus none"
+		)
+		for b in config_panel.option_buttons():
+			t.eq((b as Button).focus_mode, Control.FOCUS_NONE, "config button focus none")
+		config_panel.free()
 
 
 func test_field_notes_renders_events_inspect_and_caps_lines() -> void:
@@ -267,15 +562,29 @@ func test_field_notes_renders_events_inspect_and_caps_lines() -> void:
 		Events.state({"candidate": {"name": "Nova", "profession": "white_hunter"}}),
 		Events.state({"assessment": [{"id": 1, "tier": "low", "hp_band": 10}]}),
 	], lookup)
-	var roster_ok := false
 	var stock_ok := false
 	var pool_ok := false
 	var candidate_ok := false
 	var assessment_ok := false
-	for line in notes.lines():
-		var s := str(line)
+	var rendered_lines: Array = notes.lines()
+	var rendered_strings: Array = []
+	for line in rendered_lines:
+		rendered_strings.append(str(line))
+	var roster_missing: Array = []
+	for roster_row in j.e.s["roster"]:
+		var expected_row := "%s: %s / %s / Post %s" % [
+			str(roster_row["id"]),
+			str(roster_row["name"]),
+			str(roster_row["profession"]).replace("_", " "),
+			str(roster_row["resident_post"]),
+		]
+		if not rendered_strings.has(expected_row):
+			roster_missing.append(expected_row)
+	t.eq(roster_missing, [], "roster rows match Python composer format")
+	var roster_count_line := false
+	for s in rendered_strings:
 		if s == "Roster: 6 members":
-			roster_ok = true
+			roster_count_line = true
 		if s == "Stock: 2 items":
 			stock_ok = true
 		if s == "Found items: 3":
@@ -284,11 +593,67 @@ func test_field_notes_renders_events_inspect_and_caps_lines() -> void:
 			candidate_ok = true
 		if s.begins_with("Assessment"):
 			assessment_ok = true
-	t.is_true(roster_ok, "roster summary line")
+	t.is_true(not roster_count_line, "roster summary count replaced by detail rows")
 	t.is_true(stock_ok, "stock summary line")
 	t.is_true(pool_ok, "pool summary line")
 	t.is_true(candidate_ok, "candidate compact line")
 	t.is_true(assessment_ok, "assessment compact line")
+	notes.free()
+	Paths.remove_tree(home)
+
+
+func test_field_notes_chr_list_roster_and_automata_detail() -> void:
+	var home := _home("chrlist")
+	var j = Journey.new(home, 7)
+	j.muster()
+	var lookup := _text_lookup(j.e.regs)
+	var list_events: Array = j.do("chr.list")
+	var state_events: Array = []
+	for event_v in list_events:
+		if typeof(event_v) != TYPE_DICTIONARY:
+			continue
+		var event: Dictionary = event_v
+		if str(event.get("kind", "")) != "STATE":
+			continue
+		var data_v: Variant = event.get("data", {})
+		if typeof(data_v) == TYPE_DICTIONARY and (data_v as Dictionary).has("roster"):
+			state_events.append(event)
+	t.is_true(not state_events.is_empty(), "chr.list emits roster STATE event")
+	var notes = _load_scene("res://ui/field_notes.tscn")
+	if notes == null:
+		Paths.remove_tree(home)
+		return
+	notes.append_events(state_events, lookup)
+	var lines: Array = notes.lines()
+	var strings: Array = []
+	for line in lines:
+		strings.append(str(line))
+	var missing: Array = []
+	for member_v in j.e.s["roster"]:
+		var member: Dictionary = member_v
+		var expected := "%s: %s / %s / Post %s" % [
+			str(member["id"]),
+			str(member["name"]),
+			str(member["profession"]).replace("_", " "),
+			str(member["resident_post"]),
+		]
+		if not strings.has(expected):
+			missing.append(expected)
+	t.eq(missing, [], "chr.list roster rows show id/name/profession/post")
+	var automata_missing: Array = []
+	for auto_v in j.e.s.get("automata", []):
+		if typeof(auto_v) != TYPE_DICTIONARY:
+			continue
+		var auto: Dictionary = auto_v
+		var expected_auto := "%s: %s / automaton" % [
+			str(auto["id"]),
+			str(auto["name"]),
+		]
+		if not strings.has(expected_auto):
+			automata_missing.append(expected_auto)
+	t.eq(automata_missing, [], "chr.list automata rows rendered")
+	t.is_true(j.e.s["roster"].size() > 0, "roster non-empty")
+	t.is_true(lines.size() <= 12, "roster detail keeps 12-line cap")
 	notes.free()
 	Paths.remove_tree(home)
 

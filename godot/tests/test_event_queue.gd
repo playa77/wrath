@@ -63,3 +63,29 @@ func test_shared_ready_time_preserves_order() -> void:
 	t.eq(ready[1]["tick"], 2, "second in order")
 	t.eq(ready[2]["tick"], 3, "third in order")
 	t.is_true(q.is_empty(), "queue drained")
+
+
+func test_idle_gap_rebases_cursor_before_stamping() -> void:
+	var q = EventQueue.new(4)
+	for i in 500:
+		q.advance(16.0)
+	t.is_true(q.is_empty(), "idle clock advances with no pending events")
+	q.push([_ev("MSG", 1), _ev("MSG", 2), _ev("STATE", 3)])
+	t.eq(q.advance(0.0).size(), 1, "first event ready at advance(0) after idle gap")
+	t.eq(q.advance(599.0).size(), 0, "second waits a full MSG block")
+	t.eq(q.advance(1.0).size(), 1, "second ready after time_lag*150")
+	t.eq(q.advance(599.0).size(), 0, "third waits the second MSG block")
+	t.eq(q.advance(1.0).size(), 1, "third ready after second block")
+	t.is_true(q.is_empty(), "all paced events drained")
+
+
+func test_clear_resets_cursor_and_clock_schedule() -> void:
+	var q = EventQueue.new(4)
+	q.advance(5000.0)
+	q.push([_ev("MSG", 1), _ev("MSG", 2)])
+	q.clear()
+	t.is_true(q.is_empty(), "clear empties pending events")
+	q.push([_ev("MSG", 3), _ev("STATE", 4)])
+	t.eq(q.advance(0.0).size(), 1, "first event ready after clear reset")
+	t.eq(q.advance(599.0).size(), 0, "state waits first MSG block after clear")
+	t.eq(q.advance(1.0).size(), 1, "state ready one MSG block after clear")

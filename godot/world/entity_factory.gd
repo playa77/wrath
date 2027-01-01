@@ -7,6 +7,7 @@ extends Node2D
 const MEMBER_SCENE := preload("res://world/member_view.tscn")
 const MENACE_SCENE := preload("res://world/menace_view.tscn")
 const AUTOMATON_SCENE := preload("res://world/automaton_view.tscn")
+const FEATURE_SCENE := preload("res://world/feature_view.tscn")
 
 signal created(view: Node2D)
 
@@ -27,9 +28,11 @@ func spawn(entity: Dictionary, registry, palette) -> Node2D:
 			view = MENACE_SCENE.instantiate()
 		"automaton":
 			view = AUTOMATON_SCENE.instantiate()
+		"feature":
+			view = FEATURE_SCENE.instantiate()
 		_:
 			view = MEMBER_SCENE.instantiate()
-	if kind == "automaton":
+	if kind == "automaton" or kind == "feature":
 		var states: Array = []
 		var states_v: Variant = entity.get("states", [])
 		if states_v is Array:

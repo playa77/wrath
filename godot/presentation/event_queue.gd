@@ -30,9 +30,13 @@ func set_time_lag(value: int) -> void:
 
 
 ## Enqueue copies of the events in order, stamped against the running
-## cumulative schedule (ready_at starts at 0; each event is stamped before
-## adding its own block to the cursor).
+## cumulative schedule (each event is stamped before adding its own block to
+## the cursor). Invariant: a batch pushed after the queue has drained starts
+## no earlier than the current clock, so idle frames (time_lag reading time,
+## thinking pauses) never make a fresh batch all ready at once.
 func push(events: Array) -> void:
+	if _queue.is_empty():
+		_cursor_ms = maxf(_cursor_ms, _now_ms)
 	for event in events:
 		var ready_at: float = _cursor_ms
 		_queue.append({"ready_at": ready_at, "event": _copy_event(event)})
@@ -58,8 +62,12 @@ func is_empty() -> bool:
 	return _queue.is_empty()
 
 
+## Drop all pending events and reset the schedule/clock to a consistent zero
+## origin so a later push paces from the fresh clock (ledger T6).
 func clear() -> void:
 	_queue.clear()
+	_cursor_ms = 0.0
+	_now_ms = 0.0
 
 
 func _copy_event(event: Variant) -> Variant:

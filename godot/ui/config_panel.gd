@@ -51,7 +51,7 @@ func _ensure_built() -> void:
 	window_scale_button = Button.new()
 	window_scale_button.name = "window_scale_button"
 	window_scale_button.text = "Cycle window scale"
-	window_scale_button.focus_mode = Control.FOCUS_ALL
+	window_scale_button.focus_mode = Control.FOCUS_NONE
 	window_scale_button.pressed.connect(_on_window_scale_pressed)
 	_root.add_child(window_scale_button)
 	_options_box = VBoxContainer.new()
@@ -105,7 +105,7 @@ func _build_options(options: Array) -> void:
 		var button := Button.new()
 		button.name = "Option" + str(opt.get("key", str(_buttons.size())))
 		button.text = label
-		button.focus_mode = Control.FOCUS_ALL
+		button.focus_mode = Control.FOCUS_NONE
 		button.set_meta("option_key", str(opt.get("key", "")))
 		button.pressed.connect(_press_option.bind(opt))
 		_options_box.add_child(button)

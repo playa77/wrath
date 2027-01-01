@@ -5,7 +5,7 @@
 extends PanelContainer
 
 const MAX_LINES := 12
-const STATE_KEYS := ["stock", "roster", "pool", "member", "candidate", "assessment"]
+const STATE_KEYS := ["stock", "roster", "automata", "pool", "member", "candidate", "assessment"]
 
 var log_lines: VBoxContainer
 
@@ -97,7 +97,9 @@ func _append_state(data: Dictionary) -> void:
 			"stock":
 				_lines.append("Stock: %d items" % _count(value))
 			"roster":
-				_lines.append("Roster: %d members" % _count(value))
+				_append_roster(value)
+			"automata":
+				_append_automata(value)
 			"pool":
 				_lines.append("Found items: %d" % _count(value))
 			"member":
@@ -105,6 +107,39 @@ func _append_state(data: Dictionary) -> void:
 					_append_member_lines(value)
 			"candidate", "assessment":
 				_append_compact(str(key), value)
+
+
+## Roster detail parity with Python composer.py: one "<id>: <name> /
+## <profession humanized> / Post <resident_post>" row per member, so
+## chr.list keeps member numbers, names, professions and posts visible.
+func _append_roster(value: Variant) -> void:
+	if typeof(value) != TYPE_ARRAY:
+		return
+	for row_v in (value as Array):
+		if typeof(row_v) != TYPE_DICTIONARY:
+			continue
+		var row: Dictionary = row_v
+		_lines.append("%s: %s / %s / Post %s" % [
+			_py_str(row.get("id", "")),
+			str(row.get("name", "")),
+			str(row.get("profession", "")).replace("_", " "),
+			_py_str(row.get("resident_post", "")),
+		])
+
+
+## STATE roster events also carry the expedition automata roster; render one
+## compact row per automaton so ids and names stay visible.
+func _append_automata(value: Variant) -> void:
+	if typeof(value) != TYPE_ARRAY:
+		return
+	for row_v in (value as Array):
+		if typeof(row_v) != TYPE_DICTIONARY:
+			continue
+		var row: Dictionary = row_v
+		_lines.append("%s: %s / automaton" % [
+			_py_str(row.get("id", "")),
+			str(row.get("name", "")),
+		])
 
 
 func _append_member_lines(member: Dictionary) -> void:
