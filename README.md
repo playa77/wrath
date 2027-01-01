@@ -1,73 +1,128 @@
-<!-- Version: 0.2.0 | 2026-12-31 -->
+<!-- Version: 0.3.0-dev | 2027-01-01 -->
 # The Cradle Plateau: The Wrath of Doctor Voss
 
-A deterministic, keyboard-driven expedition CRPG for Python 3.12 and tcod.
-Explore the Plateau, recruit a six-member expedition, manage credit and equipment,
-visit eleven sites, and follow Filmon's investigation to either ending. Play
-continues after the ending rewards.
+A deterministic, isometric expedition CRPG rebuilt in **Godot 4.8** (GDScript)
+with a bit-exact port of the original engine. Explore the Plateau, recruit a
+six-member expedition, manage credit and equipment, visit eleven sites, and
+follow Filmon's investigation to either ending. Play continues after the ending
+rewards.
 
-## Install and play
+Version **0.3.0-dev**: the Godot rewrite is complete through **Plan 2**
+(presentation & platform, spec phases 4–5). The original Python 3.12 + tcod
+implementation remains in `src/` and `tests/` as the **parity oracle** until
+Plan 3 (Python removal).
+
+## Play
+
+Run from the repository root with Godot 4.8:
 
 ```sh
-python3.12 -m venv .venv
-. .venv/bin/activate
-python -m pip install -e '.[dev]'
-cradle --seed 7
+Godot_v4.8-stable_linux.x86_64 --path godot
 ```
 
-On Windows, activate `.venv\Scripts\activate` instead. The only direct runtime
-dependency is `tcod>=16,<17`; the licensed bitmap font and content are bundled.
+(or `godot --path godot` if your binary is named `godot`). On a fresh checkout
+run the asset import once:
 
-Start at Terminus, open the Explorers' Club chapter, and add members 1–6 to your
-expedition. The starter roster is supplied; it is not automatically mustered.
-Withdraw member credit at the counter before shopping. Equip carried gear through
-Use Item. Read folios at posts, and distribute found items before using them.
+```sh
+Godot_v4.8-stable_linux.x86_64 --headless --path godot --import
+```
 
-Arrows or numpad 8/6/2/4 move. The alternate diamond is 3/E/S/W. Menus use the
-shown digit or bracket letter. ENTER accepts a form or continues; ESC leaves where
-Leave is offered. TAB/PgUp/PgDn page long menus. In combat, assign every living
-member, then ENTER executes the round; Redo clears the assignments first.
+An exported Linux binary (`./build/linux/cradle.x86_64`) plays the same way.
+Choose the world seed by passing `-- --seed N` after the Godot arguments
+(default 7):
 
-Manual saves are post-only (slots 1–4); slot 0 is the autosave. Continue resumes at
-the recorded post. Utilities export/import members and erase active slots only
-with explicit confirmation. Set `CRADLE_HOME` to choose local storage. Configuration
-and the functional silent sound toggle persist separately; `CRADLE_DEBUG=1`
-enables invariant checks and exception logging.
+```sh
+Godot_v4.8-stable_linux.x86_64 --path godot -- --seed 7
+```
+
+Start at Terminus, open the Explorers' Club chapter, and add members 1–6 to
+your expedition. The starter roster is supplied; it is not automatically
+mustered. Withdraw member credit at the counter before shopping. Equip carried
+gear through Use Item. Read folios at posts, and distribute found items before
+using them.
+
+### Controls
+
+- **Move:** arrow keys or numpad 8/6/2/4; alternate diamond 3/E/S/W; gamepad
+  D-pad or left stick.
+- **Menus and forms:** the shown digit or bracket letter picks an option; ENTER
+  accepts a form or continues; ESC leaves where Leave is offered; TAB/PgUp/PgDn
+  page long menus (mouse wheel and LB/RB also page); BACKSPACE edits form text;
+  mouse clicks work on buttons and options.
+- **Combat:** assign every living member, then ENTER executes the round; Redo
+  clears the assignments first.
+- **Gamepad:** A accepts, B cancels, D-pad/left stick moves, LB/RB page.
+
+### Saves, configuration and environment
+
+Manual saves are post-only (slots 1–4); slot 0 is the autosave. Continue
+resumes at the recorded post. Utilities export/import members and erase active
+slots only with explicit confirmation. Configuration and the functional silent
+sound toggle persist in `config.json`. Set `CRADLE_HOME` to choose the local
+storage directory (otherwise Godot's `user://` directory is used);
+`CRADLE_DEBUG=1` overrides the config's debug flag for invariant checks.
 
 ## Verify
 
 ```sh
-cradle-content-check
-python -m pytest --cov=cradle.engine --cov-report=term-missing --cov-fail-under=90
-python -m cradle.simcli golden/golden_good.txt --seed 7 --hash
-python -m cradle.simcli golden/golden_evil.txt --seed 7 --hash
-cradle --smoke
+GODOT=/path/to/Godot_v4.8-stable_linux.x86_64
+
+# One-time asset import in a fresh checkout/worktree
+"$GODOT" --headless --path godot --import
+
+# Full Godot headless suite (golden replays, parity traces, presentation tests)
+"$GODOT" --headless --path godot -s res://tests/harness/run_tests.gd
+
+# Cross-engine parity: Python oracle vs Godot event streams (13 scripts)
+GODOT="$GODOT" .venv/bin/python tools/parity.py
+
+# Python oracle suite (retained until Plan 3)
+.venv/bin/cradle-content-check
+.venv/bin/python -m pytest -q
+
+# Headless logic smoke (boot -> new -> add -> save -> quit -> continue)
+CRADLE_HOME=/tmp/cradle-smoke "$GODOT" --headless --path godot -- --smoke --seed 7
+
+# Rendered screenshot smoke (needs a display or xvfb)
+CRADLE_HOME=/tmp/cradle-shot xvfb-run -a "$GODOT" --path godot \
+  -- --smoke --seed 7 --screenshot /tmp/smoke.png
+test -s /tmp/smoke.png
 ```
 
-`--smoke` renders boot/new/save/continue and exits. Add `--screenshot frame.png` to
-export the final logical frame. On a Linux host without a display, the smoke
-command supports `SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software`.
+`--smoke` runs boot/new/save/continue and exits; add `--screenshot <path>` to
+export the rendered viewport frame. The four primary golden scripts replay
+three times each and compare RNG and event-stream hashes against
+`golden/hashes.json`; `golden/advanced_training.txt` replays once against
+Python-oracle hashes. [docs/fr_coverage.md](docs/fr_coverage.md) maps all 95
+FRs to Godot test files and is enforced by `godot/tests/test_fr_coverage.gd`.
 
-The four primary golden command scripts replay three times each and compare both
-RNG and event-stream hashes. A further command-only journey earns XP, pays for
-training, and learns every ordinary feat for the effect-router tests. Tests never
-inject levels, inventory, or quest flags into playable state.
+## Build and export
 
-## Build a desktop bundle
+`godot/export_presets.cfg` commits three Godot 4.8 export presets:
 
-```sh
-python -m pip install -e '.[dev,release]'
-pyinstaller --noconfirm deploy/pyinstaller.spec
-dist/cradle/cradle --smoke
-```
+- **Linux** (preset 0, runnable) — built and smoke-tested in the `godot-verify`
+  CI job:
 
-The one-folder bundle includes content JSON, CP437 font, license notices, and
-package version metadata. Build independently on each target OS. The verification
-workflow runs on Linux, Windows and macOS and uploads each bundle.
+  ```sh
+  Godot_v4.8-stable_linux.x86_64 --headless --path godot \
+    --export-release "Linux" "$PWD/build/linux/cradle.x86_64"
+  ./build/linux/cradle.x86_64 --headless -- --smoke --seed 7
+  ```
 
-The source documents and work packages are in `docs/`. Deliberate resolutions of
-source contradictions, including the corrected 182-item count, are recorded in
-[implementation decisions](docs/implementation_decisions.md). Read the
-[verification audit](docs/verification_audit.md) for measured results and the
-remaining release sign-off checks. Version 0.2.0 is an implementation candidate;
-no unverified v1.0.0 release tag is claimed.
+  This requires the Godot 4.8 export templates (installed by CI); templates are
+  not required for development or the headless test suite.
+- **Windows Desktop** (preset 1) and **macOS** (preset 2) — presets committed,
+  not CI-gated yet (ADR-P9).
+
+## Assets, docs and version
+
+- CC0 asset provenance and coverage mapping: [godot/assets/ASSETS.md](godot/assets/ASSETS.md)
+- Design specification: [docs/superagent/specs/2026-12-31-godot-4-rewrite-design.md](docs/superagent/specs/2026-12-31-godot-4-rewrite-design.md)
+- Plan 2 (presentation & platform): [docs/superagent/plans/2027-01-01-godot-rewrite-presentation-platform.md](docs/superagent/plans/2027-01-01-godot-rewrite-presentation-platform.md)
+- FR traceability map: [docs/fr_coverage.md](docs/fr_coverage.md)
+- Verification audit (measured evidence): [docs/verification_audit.md](docs/verification_audit.md)
+- Implementation roadmap: [docs/roadmap.md](docs/roadmap.md)
+- Source-contradiction resolutions: [docs/implementation_decisions.md](docs/implementation_decisions.md)
+
+Version `0.3.0-dev` is the Godot rewrite in progress; no v1.0.0 release tag is
+claimed.

@@ -1,4 +1,4 @@
-<!-- Version: 0.2.0 | 2026-11-02 -->
+<!-- Version: 0.3.0-dev | 2027-01-01 -->
 # Implementation and verification audit
 
 Prepared by Codex, 2026-11-02. Base: upstream `main` at `872e15c`.
@@ -242,3 +242,198 @@ build, packaged smoke) remains intact. The measurements above are local to
 this worktree; remote CI status for
 [PR #5](https://github.com/playa77/wrath/pull/5/checks) must be checked on
 GitHub — configuring or running locally is not evidence that remote CI passed.
+
+## Godot presentation & platform (Plan 2)
+
+Measured 2027-01-01 at T18 closeout and T18 fix round 1 on branch `godot-plan2` (worktree
+`.worktrees/2027-01-01-godot-rewrite-presentation-platform/t18`; Godot
+4.8-stable headless, Python 3.12 `.venv` oracle). Plan 2 implements spec
+phases 4–5 on top of the Plan 1 engine: four autoloads (`Content`, `Game`,
+`Saves`, `Config`), CC0 Kenney assets + `SpriteRegistry`, isometric
+`TileMapLayer` world + entity views, UI panels, `MenuController`/`InputMap`,
+phase scenes, HUD, Main composition root (pacing, demo,
+`--smoke`/`--screenshot`), UI reachability and scene integration tests, export
+presets and CI gates, and docs/FR closeout. The Python v0.2.0 evidence above
+and "Godot engine parity (Plan 1)" are unchanged.
+
+### Commit range
+
+Base `512be3d` (`main`, Plan 1 PR #5 merged); plan commit `fcfb79a`
+("Add Plan 2: presentation and platform implementation plan"); task merges
+T1–T17 through `df27b58`; T18 closeout `fe8feb6` ("Plan 2 T18: FR coverage
+remap, verification evidence, docs closeout") plus T18 fix round 1 on top
+("Plan 2 T18 fix round 1: emit sprite/tint columns in build_content; Python
+oracle green"). `git log --oneline fcfb79a..HEAD` = 39 commits (37 pre-T18 +
+T18 closeout + T18 fix round 1; 17 `Merge Task` commits plus task/fix
+commits).
+
+Reconstructed oldest → newest merge order (from `git log --oneline
+--first-parent 512be3d..HEAD`, which prints newest → oldest; T18 closeout and
+fix round 1 annotated):
+
+```
+fcfb79a Add Plan 2: presentation and platform implementation plan
+cb89413 Merge Task 1: CC0 Kenney assets, palette, sprite registry
+51beadc Merge Task 2: Content autoload with typed frozen defs and audit-on-load
+3772347 Merge Task 3: Config and Saves autoload services
+2f15b5d Merge Task 4: MenuController, input tokens, entry forms
+ee14443 Merge Task 5: Game autoload service and PhaseRouter
+2c17c66 Merge Task 6: pacing, event queue, demo driver, CLI parsing
+3ba392b Merge Task 7: WorldModel and TileAtlas
+d396ff4 Merge Task 8: compact empty-name candidate and TDD evidence
+8bdcbd8 Merge Task 9: outfitter, debrief, combat panels
+ca411fc Merge Task 10: save slots, utilities, config screens
+79bd1a7 Merge Task 12: register autoloads, project settings, InputMap actions
+235443b Merge Task 11: entity views, entity factory, isometric world scene
+03d4f35 Merge Task 13: HUD scene composing world and panels
+495870b Merge Task 14: phase scenes with enter/exit state discipline
+76f1375 Merge Task 15: Main scene composition root, input loop, idle demo, smoke CLI
+bd5f839 Merge Task 16: UI reachability and scene integration tests
+df27b58 Merge Task 17: export presets and CI gates (timeout, SCRIPT ERROR guard, smoke, screenshot, Linux export)
+T18 closeout (fe8feb6): Plan 2 T18: FR coverage remap, verification evidence, docs closeout
+T18 fix round 1 (HEAD): Plan 2 T18 fix round 1: emit sprite/tint columns in build_content; Python oracle green
+```
+
+### Measured command results
+
+Import + full Godot suite:
+
+```
+$ /home/daniel/.local/bin/Godot_v4.8-stable_linux.x86_64 --headless --path godot --import
+(exit 0; fresh-worktree asset import)
+
+$ /home/daniel/.local/bin/Godot_v4.8-stable_linux.x86_64 --headless --path godot \
+    -s res://tests/harness/run_tests.gd 2>&1 | tee /tmp/opencode/plan2_full.log
+54 files, 363 passed, 0 failures
+$ grep -c "SCRIPT ERROR" /tmp/opencode/plan2_full.log
+0
+```
+
+Exit 0, zero `SCRIPT ERROR` lines, zero leaked-node warnings. Baseline at
+`df27b58` was 53 files / 361 passed; `godot/tests/test_fr_coverage.gd` adds
+two tests (`test_fr_rows_are_95_unique_and_linked`,
+`test_ui_row_links_presentation_tests`) → 54 files / 363 passed.
+
+Cross-engine parity (13 scripts; `PYTHONPATH="$(pwd)/src"` resolves the
+worktree's own oracle sources in the shared 3.12 venv):
+
+```
+$ GODOT=/home/daniel/.local/bin/Godot_v4.8-stable_linux.x86_64 \
+    PYTHONPATH="$(pwd)/src" \
+    /home/daniel/projects/wrath/.worktrees/godot-parity/.venv/bin/python tools/parity.py
+PARITY OK golden/parity/13_muster.txt
+PARITY OK golden/parity/14_roster.txt
+PARITY OK golden/parity/15_training.txt
+PARITY OK golden/parity/16_credit.txt
+PARITY OK golden/parity/18_infirmary.txt
+PARITY OK golden/parity/19_outfitter.txt
+PARITY OK golden/parity/20_trail.txt
+PARITY OK golden/parity/21_combat.txt
+PARITY OK golden/parity/22_feats.txt
+PARITY OK golden/parity/23_sites.txt
+PARITY OK golden/parity/24_scripts.txt
+PARITY OK golden/parity/25_quests.txt
+PARITY OK golden/parity/26_tribunal.txt
+```
+
+Exit 0; 13/13 `PARITY OK` (`13..26` except 17).
+
+Content check and Python oracle:
+
+- Godot: `test_contentload.gd::test_check_validates_pack` passes
+  `ContentLoad.check("res://content")` (prints `Validated 48 registry files;
+  1 anchor suites.`); `test_content_pack.gd::test_full_pack_audit` passes
+  `ContentAudit.audit(regs) == []`; the `Content` autoload runs
+  `ContentAudit.audit` in dev/test builds. Focused runs:
+  `--filter test_contentload` → `1 files, 9 passed, 0 failures`;
+  `--filter test_content_pack` → `1 files, 5 passed, 0 failures`.
+- Python oracle `cradle-content-check` (same 3.12 venv with
+  `PYTHONPATH="$(pwd)/src"`):
+  `Validated 48 registry files; 1 anchor suites.`, exit 0.
+- Python oracle pytest: the initial T18 closeout run measured
+  `1 failed, 707 passed in 99.94s (0:01:39)` — root cause was that Plan 2 T1
+  added the presentation-only `sprite`/`tint` columns to
+  `godot/content/presentation/symbols.json` (rows and state variants) without
+  updating `tools/build_content.py`, so
+  `tests/test_content_pack.py::test_generation_is_reproducible`
+  (`tests/test_content_pack.py:75`) re-ran the generator, rewrote
+  `symbols.json` without those columns, and failed the byte comparison (the
+  committed file was restored manually after the run). Fixed in T18 fix
+  round 1: `tools/build_content.py` now emits the `sprite`/`tint` row columns
+  (explicit mapping for ids 256–264 and 300–324; cycle for menaces id ≥ 325)
+  and state-variant `tint`, matching the committed file byte-for-byte.
+  Final re-run (same 3.12 venv with `PYTHONPATH="$(pwd)/src"`):
+  `708 passed in 92.25s (0:01:32)`, exit 0. Targeted check
+  `tests/test_content_pack.py::test_generation_is_reproducible` → `1 passed`;
+  no content JSON files changed by the generator or test run.
+
+Headless smoke + xvfb screenshot:
+
+```
+$ CRADLE_HOME=/tmp/opencode/s2 /home/daniel/.local/bin/Godot_v4.8-stable_linux.x86_64 \
+    --headless --path godot -- --smoke --seed 7
+(exit 0; zero SCRIPT ERROR)
+
+$ CRADLE_HOME=/tmp/opencode/s2 xvfb-run -a \
+    /home/daniel/.local/bin/Godot_v4.8-stable_linux.x86_64 --path godot \
+    -- --smoke --seed 7 --screenshot /tmp/opencode/plan2_shot.png
+(exit 0; test -s /tmp/opencode/plan2_shot.png -> exit 0)
+/tmp/opencode/plan2_shot.png: PNG image data, 1280 x 720, 8-bit/color RGBA, non-interlaced, 52083 bytes
+```
+
+Zero `SCRIPT ERROR` lines in both runs; only the benign xvfb V-Sync warning.
+The temporary home `/tmp/opencode/s2` was removed after the runs.
+
+FR coverage + UI reachability:
+
+```
+$ /home/daniel/.local/bin/Godot_v4.8-stable_linux.x86_64 --headless --path godot \
+    -s res://tests/harness/run_tests.gd -- --filter test_fr_coverage
+1 files, 2 passed, 0 failures
+
+$ /home/daniel/.local/bin/Godot_v4.8-stable_linux.x86_64 --headless --path godot \
+    -s res://tests/harness/run_tests.gd -- --filter test_ui_reachability
+1 files, 6 passed, 0 failures
+```
+
+`docs/fr_coverage.md` keeps all 95 FR rows in their original order with unique
+IDs and Godot test links only (existing `.gd` targets; no `../tests/` or
+`test_presentation.py` links). `test_ui_reachability.gd` asserts all 17 menu
+descriptors are reachable from boot + phase/flow seeds; `test_fr_coverage.gd`
+asserts the 95 FR rows are mapped and the three FR-UIX rows link presentation
+tests.
+
+CI gates and Linux export:
+
+- `.github/workflows/verify.yml` `godot-verify` (ubuntu,
+  `timeout-minutes: 30`) runs: Godot 4.8 download; `--headless --path godot
+  --import`; the headless suite with `set -o pipefail`, `tee godot-tests.log`
+  and a `SCRIPT ERROR` grep guard; headless `--smoke --seed 7`; `xvfb-run`
+  screenshot smoke with `test -s`; Python 3.12 + `tools/parity.py`;
+  export-template install; `--export-release "Linux"
+  "$PWD/build/linux/cradle.x86_64"`; packaged `./build/linux/cradle.x86_64
+  --headless -- --smoke --seed 7`. The existing 3-OS Python `verify` job is
+  unchanged. `godot/tests/test_packaging.gd` (5 tests) asserts the preset
+  schema and these workflow tokens and passes in the full suite.
+- Linux export is **CI-gated**: `~/.local/share/godot/export_templates/4.8.stable/`
+  is absent locally, so `--export-release` and the packaged binary smoke were
+  not run locally. T17 validated the Linux preset and `include_filter="*.json"`
+  with `--headless --path godot --export-pack "Linux" /tmp/opencode/t17_pack.pck`
+  (exit 0; 3,136,012-byte PCK containing 48 `content/**/*.json` entries);
+  template archive member names remain unverified offline. No PR/push has
+  occurred for `godot-plan2`, so remote CI status has not been observed.
+- Windows Desktop and macOS presets are committed in
+  `godot/export_presets.cfg` (`runnable=false`), not CI-gated (ADR-P9).
+
+Autoloads and sim purity:
+
+- `godot/project.godot` registers exactly four autoloads:
+  `Content="*res://autoload/content.gd"`, `Game="*res://autoload/game.gd"`,
+  `Saves="*res://autoload/saves.gd"`, `Config="*res://autoload/config.gd"`.
+- `test_audits.gd::test_sim_purity` passes in the full suite (`--filter
+  test_audits` → `1 files, 3 passed, 0 failures`): scans `res://sim/**`
+  (including the 14 directors) for forbidden node/scene/engine-singleton/
+  clock tokens and raw int division, and asserts exactly the four autoloads
+  in `project.godot`. Sim code is unchanged from Plan 1; content is unchanged
+  except the permitted presentation-only `symbols.json` extension;
+  `golden/hashes.json` is untouched.
