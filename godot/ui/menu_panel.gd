@@ -8,10 +8,14 @@
 ## selection navigation via handle_navigation(token): direction moves the
 ## highlighted option (except trail/site movement menus), enter activates the
 ## selected option through controller._command, and forms always yield to the
-## controller so typing/enter/escape keep working. Activating an option routes
-## through the controller's _command path (same as an accelerator key); a
-## command dict is emitted, while a null result means a form opened and the
-## panel refreshes to show the form prompt, buffer and error rows.
+## controller so typing/enter/escape keep working. Enter also yields when the
+## controller defines special Enter semantics: an option with key "ENTER"
+## (priority activation, e.g. combat round_ready Execute round), a site.choose
+## script prompt (explicit no-op), or erase_confirm (safe menu.return no-op).
+## Activating an option routes through the controller's _command path (same as
+## an accelerator key); a command dict is emitted, while a null result means a
+## form opened and the panel refreshes to show the form prompt, buffer and
+## error rows.
 ##
 ## Buttons live in a reusable pool: a refresh triggered from inside a
 ## button's pressed signal must never free that emitting button (Godot locks
@@ -177,7 +181,7 @@ func select_option(index: int) -> void:
 ## Handle semantic navigation tokens for the menu option list. Returns true
 ## when the token was consumed by selection navigation; false leaves the
 ## token to MenuController (form typing/enter/escape, trail/site movement,
-## accelerators and paging).
+## controller-defined Enter semantics, accelerators and paging).
 func handle_navigation(token: Variant) -> bool:
 	_ensure_built()
 	if _controller == null or typeof(token) != TYPE_DICTIONARY:
@@ -210,6 +214,8 @@ func handle_navigation(token: Variant) -> bool:
 		_update_highlight()
 		return true
 	if kind == "enter":
+		if _controller_defines_enter():
+			return false
 		_clamp_selection()
 		if _selected_index >= 0 and _selected_index < _visible_options.size():
 			var option_v: Variant = _visible_options[_selected_index]
@@ -217,6 +223,31 @@ func handle_navigation(token: Variant) -> bool:
 				_activate_index(_selected_index)
 				return true
 		return false
+	return false
+
+
+## True when MenuController owns Enter for the current menu instead of the
+## selection index: an option keyed "ENTER" wins (round_ready Execute round),
+## site.choose script prompts are explicit no-ops, and erase_confirm keeps the
+## safe menu.return no-op rather than defaulting Enter to Yes.
+func _controller_defines_enter() -> bool:
+	if _controller == null:
+		return false
+	if str(_controller.ident) == "erase_confirm":
+		return true
+	var options_v: Variant = _controller.options
+	if typeof(options_v) != TYPE_ARRAY:
+		return false
+	for option_v in (options_v as Array):
+		if typeof(option_v) != TYPE_DICTIONARY:
+			continue
+		var option: Dictionary = option_v
+		var key_v: Variant = option.get("key", null)
+		if typeof(key_v) == TYPE_STRING and str(key_v) == "ENTER":
+			return true
+		var verb_v: Variant = option.get("verb", null)
+		if typeof(verb_v) == TYPE_STRING and str(verb_v) == "site.choose":
+			return true
 	return false
 
 
@@ -232,8 +263,8 @@ func _clamp_selection() -> void:
 	var count := _visible_options.size()
 	if count <= 0:
 		_selected_index = 0
-	elif _selected_index < 0 or _selected_index >= count:
-		_selected_index = 0
+	else:
+		_selected_index = clampi(_selected_index, 0, count - 1)
 
 
 func _highlight_color() -> Color:

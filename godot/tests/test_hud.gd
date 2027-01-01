@@ -305,3 +305,69 @@ func test_hud_handle_navigation_delegates_to_menu_panel() -> void:
 		)
 	hud.free()
 	Paths.remove_tree(home)
+
+
+func test_hud_navigation_defers_controller_enter_semantics() -> void:
+	var home := _home("entersem")
+	var regs := ContentLoad.load_all("res://content")
+	var palette := Palette.new(regs)
+	var j = Journey.new(home, 7)
+	j.muster()
+	var projection: Dictionary = State.project(j.e.s)
+	var model: Dictionary = WorldModel.new(regs).model(projection)
+	var menu = MenuController.new(regs)
+	var scene: PackedScene = load("res://ui/hud.tscn")
+	t.is_true(scene != null, "hud scene loads")
+	if scene == null:
+		Paths.remove_tree(home)
+		return
+	var hud = scene.instantiate()
+	hud.setup(regs, palette, null, null)
+	var commands: Array = []
+	hud.command_emitted.connect(func(cmd): commands.append(cmd))
+	var enter: Variant = InputTokens.translate_key_name("ENTER")
+	# round_ready: ENTER-key option delegates to the controller instead of Redo.
+	menu.open({
+		"id": "round_ready",
+		"title": "Round ready",
+		"options": [
+			{"key": "D", "label": "Redo", "verb": "cmb.redo", "args": {}},
+			{"key": "ENTER", "label": "Execute round", "verb": "menu.return", "args": {}},
+		],
+	})
+	hud.apply(projection, [], menu, model, {})
+	t.eq(hud.menu_panel().selected_index(), 0, "round_ready starts highlighted on Redo")
+	t.eq(hud.handle_navigation(enter), false, "hud navigation defers round_ready enter")
+	t.eq(commands.size(), 0, "deferred enter emits no cmb.redo from menu panel")
+	t.eq(
+		hud.handle_token(enter, menu),
+		{"verb": "menu.return", "actor": null, "args": {}},
+		"hud handle_token returns controller menu.return"
+	)
+	t.eq(hud.handle_navigation(InputTokens.translate_key_name("DOWN")), true, "direction still handled")
+	t.eq(hud.menu_panel().selected_index(), 1, "direction still moves selection")
+	# site.choose script prompt: controller explicit no-op.
+	menu.open({
+		"id": "script_prompt",
+		"title": "Prompt",
+		"options": [
+			{"key": "1", "label": "Accept", "verb": "site.choose", "args": {"option_index": 1}},
+		],
+	})
+	hud.apply(projection, [], menu, model, {})
+	t.eq(hud.handle_navigation(enter), false, "hud navigation defers site.choose enter")
+	t.is_null(hud.handle_token(enter, menu), "hud handle_token site.choose returns null")
+	t.eq(commands.size(), 0, "site.choose enter emits no command")
+	# erase_confirm: controller menu.return no-op, never util.new_game_erase.
+	menu.open("erase_confirm")
+	hud.apply(projection, [], menu, model, {})
+	t.eq(hud.menu_panel().selected_index(), 0, "erase_confirm starts highlighted on Yes")
+	t.eq(hud.handle_navigation(enter), false, "hud navigation defers erase_confirm enter")
+	t.eq(
+		hud.handle_token(enter, menu),
+		{"verb": "menu.return", "actor": null, "args": {}},
+		"hud handle_token erase_confirm returns menu.return"
+	)
+	t.eq(commands.size(), 0, "erase_confirm enter emits no erase command")
+	hud.free()
+	Paths.remove_tree(home)

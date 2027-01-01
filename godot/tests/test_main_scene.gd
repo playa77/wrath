@@ -430,6 +430,147 @@ func test_trail_direction_after_button_press_still_moves() -> void:
 	_cleanup(services, main, home)
 
 
+func test_combat_round_ready_enter_executes_round_not_redo() -> void:
+	var home := _new_home("round")
+	var services := _make_services(home)
+	var main = _instantiate_main()
+	if main == null:
+		_cleanup(services, null, home)
+		return
+	var game = services["game"]
+	var ok: bool = main.boot_services(7, home, _injected(services))
+	t.is_true(ok, "boot_services returns true")
+	if not ok:
+		_cleanup(services, main, home)
+		return
+	main.now_override_ms = 1000.0
+	var result: Array = []
+	# Seed-7 encounter route (documented in combat traces): muster, leave post,
+	# then alternating N/S trail moves until the trail encounter triggers.
+	result.append_array(main._dispatch_command({"verb": "session.new", "actor": null, "args": {}}))
+	for mid in range(1, 7):
+		result.append_array(
+			main._dispatch_command({"verb": "chr.add", "actor": null, "args": {"member": mid}})
+		)
+	result.append_array(main._dispatch_command({"verb": "post.leave", "actor": null, "args": {}}))
+	var reached_encounter := false
+	for _i in range(100):
+		if game.phase() == "post":
+			result.append_array(
+				main._dispatch_command({"verb": "post.leave", "actor": null, "args": {}})
+			)
+		var pos: Array = game.engine.s["world"]["pos"]
+		var direction := "N" if int(pos[1]) > 24 else "S"
+		result.append_array(
+			main._dispatch_command({
+				"verb": "trail.move", "actor": null, "args": {"dir": direction}
+			})
+		)
+		if game.phase() == "encounter":
+			reached_encounter = true
+			break
+	t.is_true(reached_encounter, "seed 7 reaches encounter")
+	if not reached_encounter:
+		_cleanup(services, main, home)
+		return
+	result.append_array(main._dispatch_command({"verb": "enc.fight", "actor": null, "args": {}}))
+	t.eq(game.phase(), "combat", "enc.fight enters combat")
+	for mid in range(1, 7):
+		result.append_array(
+			main._dispatch_command({"verb": "cmb.parry", "actor": mid, "args": {}})
+		)
+	t.eq(_errors_in(result).size(), 0, "combat setup dispatches without ERROR")
+	t.eq(main.menu_controller.ident, "round_ready", "round_ready menu open")
+	t.eq(main.menu_controller.options.size(), 2, "round_ready options present")
+	if main.menu_controller.options.size() == 2:
+		t.eq(str(main.menu_controller.options[1]["key"]), "ENTER", "second option has ENTER key")
+	t.eq(main.hud.menu_panel().selected_index(), 0, "selection defaults to Redo")
+	var enter: Variant = InputTokens.translate_key_name("ENTER")
+	t.eq(main.hud.handle_navigation(enter), false, "menu panel defers round_ready enter")
+	var cmd: Variant = main.handle_token(enter)
+	t.eq(
+		cmd,
+		{"verb": "menu.return", "actor": null, "args": {}},
+		"round_ready Enter returns menu.return"
+	)
+	t.eq(main.queued_commands.size(), 1, "single command queued per Enter")
+	if main.queued_commands.size() == 1:
+		t.eq(
+			main.queued_commands[0],
+			{"verb": "menu.return", "actor": null, "args": {}},
+			"queued command is menu.return, not cmb.redo"
+		)
+	var combat_before: Dictionary = game.engine.s["combat"]
+	var round_before := int(combat_before.get("round", 0))
+	t.eq(round_before, 1, "combat starts on round 1")
+	t.eq(
+		(combat_before.get("assign", {}) as Dictionary).size(),
+		6,
+		"round not executed before queue dispatch (assignments intact)"
+	)
+	main.message_until_ms = 0.0
+	main.process_step(1000.0, 0.0)
+	t.eq(main.queued_commands.size(), 0, "queued menu.return dispatched")
+	var combat: Dictionary = game.engine.s["combat"]
+	t.eq(int(combat.get("round", 0)), round_before + 1, "combat round executed")
+	t.eq(combat.get("assign", null), {}, "assignments cleared after round execution")
+	t.eq(combat.get("redo_open", true), false, "redo_open cleared after round execution")
+	t.eq(game.phase(), "encounter", "round execution returns to encounter")
+	_cleanup(services, main, home)
+
+
+func test_enter_defers_site_choose_and_erase_confirm_semantics() -> void:
+	var home := _new_home("enterdef")
+	var services := _make_services(home)
+	var main = _instantiate_main()
+	if main == null:
+		_cleanup(services, null, home)
+		return
+	var game = services["game"]
+	var ok: bool = main.boot_services(7, home, _injected(services))
+	t.is_true(ok, "boot_services returns true")
+	if not ok:
+		_cleanup(services, main, home)
+		return
+	main.now_override_ms = 1000.0
+	var enter: Variant = InputTokens.translate_key_name("ENTER")
+	main.menu_controller.open({
+		"id": "script_prompt",
+		"title": "Prompt",
+		"options": [
+			{"key": "1", "label": "Accept", "verb": "site.choose", "args": {"option_index": 1}},
+			{"key": "2", "label": "Decline", "verb": "site.choose", "args": {"option_index": 2}},
+		],
+	})
+	main._apply_frame()
+	t.eq(main.hud.menu_panel().selected_index(), 0, "script prompt highlights option 1")
+	t.eq(main.hud.handle_navigation(enter), false, "hud navigation defers site.choose enter")
+	var site_cmd: Variant = main.handle_token(enter)
+	t.is_null(site_cmd, "site.choose enter returns null no-op")
+	t.eq(main.queued_commands.size(), 0, "site.choose enter queues no command")
+	main.menu_controller.open("erase_confirm")
+	main._apply_frame()
+	t.eq(main.hud.menu_panel().selected_index(), 0, "erase_confirm highlights Yes")
+	t.eq(main.hud.handle_navigation(enter), false, "hud navigation defers erase_confirm enter")
+	var erase_cmd: Variant = main.handle_token(enter)
+	t.eq(
+		erase_cmd,
+		{"verb": "menu.return", "actor": null, "args": {}},
+		"erase_confirm Enter returns menu.return"
+	)
+	t.eq(main.queued_commands.size(), 1, "erase_confirm Enter queues one command")
+	var queued_erase := false
+	for queued in main.queued_commands:
+		if str((queued as Dictionary).get("verb", "")) == "util.new_game_erase":
+			queued_erase = true
+	t.is_true(not queued_erase, "erase_confirm Enter never queues util.new_game_erase")
+	main.message_until_ms = 0.0
+	main.process_step(1000.0, 0.0)
+	t.eq(game.phase(), "boot", "menu.return no-op keeps boot phase")
+	t.eq(main.menu_controller.ident, "boot", "erase_confirm Enter returns to boot menu")
+	_cleanup(services, main, home)
+
+
 func test_events_pace_after_idle_process_step() -> void:
 	var home := _new_home("idlepacing")
 	var services := _make_services(home)

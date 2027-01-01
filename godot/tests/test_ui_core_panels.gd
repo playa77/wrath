@@ -363,6 +363,94 @@ func test_menu_panel_navigation_yields_to_forms_and_trail_site_movement() -> voi
 	panel.free()
 
 
+func test_menu_panel_enter_defers_to_controller_priority_semantics() -> void:
+	var regs := ContentLoad.load_all("res://content")
+	var palette := Palette.new(regs)
+	var controller = MenuController.new(regs)
+	var panel = _load_scene("res://ui/menu_panel.tscn")
+	if panel == null:
+		return
+	var emitted: Array = []
+	panel.command_emitted.connect(func(cmd): emitted.append(cmd))
+	panel.bind(controller, palette)
+	# Combat round_ready: ENTER-key option wins over the highlighted Redo option.
+	controller.open({
+		"id": "round_ready",
+		"title": "Round ready",
+		"options": [
+			{"key": "D", "label": "Redo", "verb": "cmb.redo", "args": {}},
+			{"key": "ENTER", "label": "Execute round", "verb": "menu.return", "args": {}},
+		],
+	})
+	panel.refresh()
+	t.eq(panel.selected_index(), 0, "round_ready selection starts on Redo")
+	emitted.clear()
+	t.eq(
+		panel.handle_navigation(_tok("ENTER")),
+		false,
+		"round_ready enter defers to controller ENTER-key priority"
+	)
+	t.eq(emitted.size(), 0, "round_ready enter emits no cmb.redo")
+	t.eq(
+		controller.handle_token(_tok("ENTER")),
+		{"verb": "menu.return", "actor": null, "args": {}},
+		"controller activates the ENTER-key Execute round option"
+	)
+	t.eq(panel.handle_navigation(_tok("DOWN")), true, "round_ready direction still navigates")
+	t.eq(panel.selected_index(), 1, "round_ready direction moves selection")
+	# Script prompt menus using site.choose keep the controller's explicit no-op.
+	controller.open({
+		"id": "script_prompt",
+		"title": "Prompt",
+		"options": [
+			{"key": "1", "label": "Accept", "verb": "site.choose", "args": {"option_index": 1}},
+			{"key": "2", "label": "Decline", "verb": "site.choose", "args": {"option_index": 2}},
+		],
+	})
+	panel.refresh()
+	emitted.clear()
+	t.eq(
+		panel.handle_navigation(_tok("ENTER")),
+		false,
+		"site.choose enter defers to controller no-op"
+	)
+	t.eq(emitted.size(), 0, "site.choose enter emits no choice command")
+	t.is_null(controller.handle_token(_tok("ENTER")), "controller site.choose Enter returns null")
+	# erase_confirm defaults to Yes; Enter must not trigger the destructive option.
+	controller.open("erase_confirm")
+	panel.refresh()
+	t.eq(panel.selected_index(), 0, "erase_confirm selection starts on Yes")
+	emitted.clear()
+	t.eq(
+		panel.handle_navigation(_tok("ENTER")),
+		false,
+		"erase_confirm enter defers to controller safe fallback"
+	)
+	t.eq(emitted.size(), 0, "erase_confirm enter emits no erase command")
+	t.eq(
+		controller.handle_token(_tok("ENTER")),
+		{"verb": "menu.return", "actor": null, "args": {}},
+		"controller erase_confirm Enter falls back to menu.return no-op"
+	)
+	# Shrinking a menu list clamps the highlighted index to the new last option.
+	controller.open({
+		"id": "shrink",
+		"title": "Shrink",
+		"options": [
+			{"key": "1", "label": "One", "verb": "session.demo", "args": {}},
+			{"key": "2", "label": "Two", "verb": "session.demo", "args": {}},
+			{"key": "3", "label": "Three", "verb": "session.demo", "args": {}},
+		],
+	})
+	panel.refresh()
+	panel.select_option(2)
+	t.eq(panel.selected_index(), 2, "selection on last of three options")
+	controller.options = (controller.options as Array).slice(0, 2)
+	panel.refresh()
+	t.eq(panel.selected_index(), 1, "selection clamps to last of two options")
+	panel.free()
+
+
 func test_panel_buttons_focus_none() -> void:
 	var regs := ContentLoad.load_all("res://content")
 	var palette := Palette.new(regs)
