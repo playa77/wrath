@@ -15,10 +15,13 @@ spec (§4–§6, §9), `NEXT.md` and `docs/verification_audit.md` first.
 - `dispatch(cmd: Variant) -> Array` is the only mutation path: deep-clones `s`,
   checkpoints RNG, validates via `Commands.validate(cmd, phase)`, routes
   `VERBS[verb].handler` (`"module.function"`) to a core method or
-  `call_director(module, handler, args)`, stamps events, updates
-  `menu_id`/`phase`, appends the bounded (512) event log, and on any error
-  record rolls back and returns one `ERROR` event. Malformed envelopes (non-dict)
-  return `runtime_command_must_be_an_object` (param is `Variant`).
+  `call_director(module, handler, args)`, stamps events, updates `s["menu_id"]`
+  from emitted `MENU` events, appends the bounded (512) event log, and on any
+  error record rolls back and returns one `ERROR` event. Phase transitions are
+  assigned inside the routed handlers (e.g. `session.new`,
+  `session.quit_to_menu`, `leave_post`, `arrive`), not by `dispatch` itself.
+  Malformed envelopes (non-dict) return `runtime_command_must_be_an_object`
+  (param is `Variant`).
 - Public surface: `s` (live state Dictionary — always read through `e.s`;
   rollback reassigns it), `rng`, `data` (registry tables; scripts as
   `<name>_scripts`), `rules` (first rules row), `items` (id-indexed union of
@@ -40,8 +43,9 @@ spec (§4–§6, §9), `NEXT.md` and `docs/verification_audit.md` first.
   creation 5; roster 7 (incl. `post.inspect`); training 3; credit 2;
   outfitter 6 (`shop.*`, `post.use_item/distribute/trade`); quests 1
   (`post.debrief`); infirmary 1; feats 1; trail 5; sites 8; scripts 1
-  (`site.choose`); encounters 5; combat 10 (eight `cmb.*` assign verbs,
-  `cmb.redo`). Every verb is routed and live.
+  (`site.choose`); encounters 5; combat 10 (nine verbs routed to
+  `combat.assign` — `cmb.thrust/attack/slash/lunge/aim/feat/parry/fire/rank`
+  — plus `cmb.redo`). Every verb is routed and live.
 - `godot/sim/directors/` (14, each `const DIRECTOR_NAME` + `func handler(e,
   args := {}) -> Variant`):
   - creation: `roll_member`, `starter_six`, `begin_recruit`, `pick_strain`,
@@ -96,12 +100,15 @@ spec (§4–§6, §9), `NEXT.md` and `docs/verification_audit.md` first.
 ## Content, presentation extension points, platform
 
 - `godot/content/` (48 JSON files) is the single canonical pack:
-  `registries/` (13), `world/` (4 maps + 11 `world/sites/siteNN.json` + 11
-  `world/scripts/siteNN.json`), `text/` (5), `presentation/` (3).
-  `ContentLoad.load_all(content_dir)` loads in group order (`registries` →
-  `world` (scripts mapped to `scripts` group) → `text` → `presentation`),
-  path-sorted; keys are relative paths (`<group>/<path>`, e.g.
-  `world/scripts/site01.json`). Sim never reads `presentation/`.
+  `registries/` (13), `world/` root (5: 4 maps + `encounters_tables.json`),
+  `world/sites/siteNN.json` (11), `world/scripts/siteNN.json` (11), `text/`
+  (5), `presentation/` (3).
+  `ContentLoad.load_all(content_dir)` loads in the explicit five-group order
+  `registries` → `world` → `scripts` → `text` → `presentation`, path-sorted
+  within each group (`world/scripts/**` files sort in the `scripts` group
+  right after `world`). Keys are relative paths from `content_dir`; scripts
+  keys keep the `world/scripts/` prefix (e.g. `world/scripts/site01.json`).
+  Sim never reads `presentation/`.
 - Extension points for Plan 2: `presentation/symbols.json` (112 rows, ids
   256–402, `id/name/glyph/fg/bg/states`; add `sprite`/`tint` columns per spec
   §6.1, keep glyph/state variants); `presentation/menus.json` (17 menus +
