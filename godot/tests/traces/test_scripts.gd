@@ -369,6 +369,45 @@ func test_execute_dsl_actions_and_error_records() -> void:
 	Paths.remove_tree(home)
 
 
+# --- 1b. site.choose rejects option_key; menu.choose still converts ---------
+
+
+func test_site_choose_rejects_option_key_regression() -> void:
+	var pair := _fresh("option_key_gate")
+	var j = pair[0]
+	var home: String = pair[1]
+	_muster(j)
+	_do(j, "post.leave", {}, "leave option key")
+	var e = j.e
+	_direct_enter(j, "site01")
+	_rsq(j, "site01", 15, 15, "open shrine prompt")
+	t.eq(e.s["script_ctx"]["id"], "shrine", "shrine ctx open")
+	var missing_reason := (
+		"Invalid command arguments. choose() missing 1 required positional argument: 'option_index'"
+	)
+	for args in [
+		{"option_key": 1}, {"option_key": "1"}, {"option_key": "abc"},
+		{"option_key": null}, {"option_key": []},
+	]:
+		_expect_error(
+			j, "site.choose", args, missing_reason,
+			"site.choose rejects " + str(args)
+		)
+		t.eq(e.s["script_ctx"]["id"], "shrine", "rollback keeps shrine ctx")
+	# menu.choose option_key conversion path still works and executes inspect.
+	var inspected := _do(
+		j, "menu.choose", {"option_key": "1"}, "menu.choose conversion"
+	)
+	t.eq(
+		_msgs(inspected),
+		["runtime_an_elder_shrine_intellect_waits_within_the_stone"],
+		"menu.choose string 1 executes inspect"
+	)
+	t.eq(_menu_ids(inspected), ["shrine"], "menu.choose re-prompts shrine")
+	t.eq(e.s["script_ctx"]["id"], "shrine", "menu.choose ctx stays shrine")
+	Paths.remove_tree(home)
+
+
 # --- 2. damage / heal / dice / wipe tribunal lock --------------------------
 
 
@@ -446,6 +485,57 @@ func test_damage_heal_dice_wipe_and_tribunal_lock() -> void:
 		t.eq(m["hp_cur"], 0, "wiped member " + str(m["id"]) + " hp 0")
 	t.is_true(Support.party(e2, true).is_empty(), "no living party after wipe")
 	Paths.remove_tree(home2)
+
+
+# --- 2b. damage area validation --------------------------------------------
+
+
+func test_damage_invalid_area_returns_error_and_leaves_state() -> void:
+	var pair := _fresh("damage_area")
+	var j = pair[0]
+	var home: String = pair[1]
+	_muster(j)
+	_do(j, "post.leave", {}, "leave damage area")
+	var e = j.e
+	_direct_enter(j, "site01")
+	for entry in [["bogus", "'bogus'"], [5, "5"]]:
+		var area_v: Variant = entry[0]
+		var expected_reason := "Invalid command arguments. " + str(entry[1])
+		var before_state := _snapshot(e.s)
+		var before_rng := PyJson.dumps(e.rng.state())
+		var res: Variant = e.call_director(
+			"scripts", "execute",
+			{"actions": [
+				{"verb": "damage", "amount": 1, "area": area_v},
+				{"verb": "msg", "text": "after"},
+			]}
+		)
+		t.is_true(_is_err(res), "invalid area returns error record: " + str(area_v))
+		t.eq((res as Dictionary).get("__err__", ""), "DomainError", "area error kind")
+		t.eq(_err_reason(res), expected_reason, "area error reason " + str(area_v))
+		t.eq(_snapshot(e.s), before_state, "area error leaves state " + str(area_v))
+		t.eq(PyJson.dumps(e.rng.state()), before_rng, "area error leaves rng " + str(area_v))
+		t.is_null(e.s.get("script_ctx", "missing"), "area error no ctx " + str(area_v))
+	# Null / empty falsy area is allowed and behaves as un-targeted damage.
+	var hp_before: Array = []
+	for m in e.s["roster"]:
+		hp_before.append(int(m["hp_cur"]))
+	t.eq(
+		_exec(j, [{"verb": "damage", "amount": 1, "area": ""}]),
+		[], "empty area allowed"
+	)
+	t.eq(
+		_exec(j, [{"verb": "damage", "amount": 1, "area": null}]),
+		[], "null area allowed"
+	)
+	for m in e.s["roster"]:
+		t.eq(
+			int(m["hp_cur"]),
+			int(hp_before[int(m["id"]) - 1]) - 2,
+			"falsy area damages hp member " + str(m["id"])
+		)
+		t.eq(m["body"]["torso"]["dmg_taken"], 0, "falsy area leaves torso " + str(m["id"]))
+	Paths.remove_tree(home)
 
 
 # --- 3. site01 shrine: prompt/choose/menu_return/errors --------------------
@@ -1663,6 +1753,175 @@ func test_site08_wood_vendor_and_filmon_lock() -> void:
 			"Invalid command arguments. 'quests' object has no attribute 'filmon_consult'",
 			"filmon lock reason"
 		)
+	Paths.remove_tree(home)
+
+
+# --- 12c. focused wood / vendor / filmon branch coverage --------------------
+
+
+func test_wood_special_branch_scenarios() -> void:
+	var pair := _fresh("wood_tdd")
+	var j = pair[0]
+	var home: String = pair[1]
+	_muster(j)
+	_do(j, "post.leave", {}, "leave wood tdd")
+	var e = j.e
+	_direct_enter(j, "site08")
+	var first: Variant = e.call_director(
+		"scripts", "run_square", {"site": "site08", "x": 15, "y": 3}
+	)
+	t.eq(
+		first,
+		[
+			{"kind": "STATE", "tick": 0, "data": {"found": "folio_V"}},
+			{"kind": "STATE", "tick": 0, "data": {"found": "folio_XIV"}},
+			{"kind": "MSG", "tick": 0, "data": {"txt_id": "DLG-070", "fmt": {}}},
+			{"kind": "MSG", "tick": 0, "data": {"txt_id": "DLG-071", "fmt": {}}},
+		],
+		"wood first event stream"
+	)
+	t.eq(e.s["flags"].get("wood_met", false), true, "wood first sets wood_met")
+	t.is_true(Support.held(e, "folio_V"), "wood first gives folio_V")
+	t.is_true(Support.held(e, "folio_XIV"), "wood first gives folio_XIV")
+	t.is_null(e.s.get("script_ctx", "missing"), "wood first opens no prompt")
+	var second: Variant = e.call_director(
+		"scripts", "run_square", {"site": "site08", "x": 15, "y": 3}
+	)
+	t.eq(
+		second,
+		[
+			{"kind": "MSG", "tick": 0, "data": {"txt_id": "DLG-072", "fmt": {}}},
+			{"kind": "MSG", "tick": 0, "data": {"txt_id": "DLG-071", "fmt": {}}},
+		],
+		"wood second event stream"
+	)
+	_exec(j, [{"verb": "set_flag", "name": "rite57_held", "value": true}])
+	var with_rite: Variant = e.call_director(
+		"scripts", "run_square", {"site": "site08", "x": 15, "y": 3}
+	)
+	t.eq(
+		with_rite,
+		[{"kind": "MSG", "tick": 0, "data": {"txt_id": "DLG-072", "fmt": {}}}],
+		"wood with rite57 suppresses DLG-071"
+	)
+	_exec(j, [{"verb": "infamy", "amount": 1}])
+	var absent: Variant = e.call_director(
+		"scripts", "run_square", {"site": "site08", "x": 15, "y": 3}
+	)
+	t.eq(
+		absent,
+		[{"kind": "MSG", "tick": 0, "data": {"txt_id": "absent", "fmt": {}}}],
+		"wood with infamy emits only absent"
+	)
+	# Infamy branch executes the menu action's tail after the message.
+	var tailed: Variant = e.call_director(
+		"scripts", "execute",
+		{"actions": [
+			{"verb": "menu", "id": "wood", "special": "wood"},
+			{"verb": "set_flag", "name": "wood.tail", "value": true},
+		]}
+	)
+	t.eq(
+		tailed,
+		[{"kind": "MSG", "tick": 0, "data": {"txt_id": "absent", "fmt": {}}}],
+		"wood absent executes tail"
+	)
+	t.eq(e.s["flags"].get("wood.tail", false), true, "wood tail set_flag ran")
+	Paths.remove_tree(home)
+
+
+func test_vendor_special_stock_and_tail() -> void:
+	var pair := _fresh("vendor_tdd")
+	var j = pair[0]
+	var home: String = pair[1]
+	_muster(j)
+	_do(j, "post.leave", {}, "leave vendor tdd")
+	var e = j.e
+	_direct_enter(j, "site08")
+	var draws: int = e.rng.log.size()
+	var res: Variant = e.call_director(
+		"scripts", "run_square", {"site": "site08", "x": 24, "y": 20}
+	)
+	if _is_err(res):
+		t.is_true(false, "vendor returned error record: " + str(res))
+	else:
+		t.is_true(typeof(res) == TYPE_ARRAY, "vendor returns events array")
+	if typeof(res) == TYPE_ARRAY:
+		var arr: Array = res
+		t.eq(arr.size(), 2, "vendor STATE + MENU")
+		t.eq(_ev(arr, 0).get("kind", ""), "STATE", "vendor STATE first")
+		t.eq(_menu_ids(arr), ["outfitter"], "vendor outfitter menu")
+		var rows: Array = _ev_data(arr, 0).get("stock", [])
+		t.eq(rows.size(), 12, "vendor 12 stock rows")
+		t.eq(
+			rows[0],
+			{
+				"no": 1, "item_id": "melee_27", "family": "weapon",
+				"name": "Cudgel +2", "cost": 5250, "value": 14,
+				"unusable": false,
+			},
+			"vendor first stock row"
+		)
+		t.eq(e.s["stock"].size(), 73, "vendor stock size 73")
+		t.eq(e.s["shop_page"], 0, "vendor page 0")
+		t.is_null(e.s.get("script_ctx", "missing"), "vendor opens no prompt")
+	t.eq(_rng_draws_since(e, draws), [["pick(66)", 44]], "vendor rotation draw")
+	# Menu action tail runs after list_page's STATE + MENU.
+	var draws2: int = e.rng.log.size()
+	var tailed: Variant = e.call_director(
+		"scripts", "execute",
+		{"actions": [
+			{"verb": "menu", "id": "quartermaster", "special": "vendor"},
+			{"verb": "msg", "text": "after-vendor"},
+		]}
+	)
+	if _is_err(tailed):
+		t.is_true(false, "vendor tail returned error record: " + str(tailed))
+	else:
+		t.is_true(typeof(tailed) == TYPE_ARRAY, "vendor tail returns events array")
+		if typeof(tailed) == TYPE_ARRAY:
+			var tarr: Array = tailed
+			t.eq(tarr.size(), 3, "vendor tail: STATE + MENU + MSG")
+			t.eq(_msgs(tarr), ["after-vendor"], "vendor tail message")
+			t.eq(_menu_ids(tarr), ["outfitter"], "vendor tail menu")
+	t.eq(_rng_draws_since(e, draws2).size(), 1, "vendor tail stock draw")
+	Paths.remove_tree(home)
+
+
+func test_filmon_special_t25_lock_and_tail() -> void:
+	var pair := _fresh("filmon_tdd")
+	var j = pair[0]
+	var home: String = pair[1]
+	_muster(j)
+	_do(j, "post.leave", {}, "leave filmon tdd")
+	var e = j.e
+	_direct_enter(j, "site01")
+	var res: Variant = e.call_director(
+		"scripts", "run_square", {"site": "site01", "x": 10, "y": 16}
+	)
+	t.is_true(_is_err(res), "filmon run_square returns error record")
+	t.eq((res as Dictionary).get("__err__", ""), "DomainError", "filmon error kind")
+	t.eq(
+		_err_reason(res),
+		"Invalid command arguments. 'quests' object has no attribute 'filmon_consult'",
+		"filmon lock bad_args reason"
+	)
+	t.eq(e.s["flags"], {}, "filmon leaves flags empty")
+	t.is_null(e.s.get("script_ctx", "missing"), "filmon leaves no script_ctx")
+	var with_tail: Variant = e.call_director(
+		"scripts", "execute",
+		{"actions": [
+			{"verb": "menu", "id": "filmon", "special": "filmon"},
+			{"verb": "set_flag", "name": "filmon.tail", "value": true},
+		]}
+	)
+	t.is_true(_is_err(with_tail), "filmon execute returns error record")
+	t.eq(
+		_err_reason(with_tail),
+		"Invalid command arguments. 'quests' object has no attribute 'filmon_consult'",
+		"filmon execute lock reason"
+	)
+	t.is_true(not e.s["flags"].has("filmon.tail"), "filmon tail not executed")
 	Paths.remove_tree(home)
 
 

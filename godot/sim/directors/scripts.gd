@@ -24,10 +24,13 @@
 ##   error record (T22).
 ## - tribunal.judge {} is T26-locked (returns runtime_module_not_ported),
 ##   propagated unchanged so dispatch rolls fatal damage back.
-## - core.menu_choose hands scripts.choose {"option_key"}: Python converts
-##   int(option_key) at the call site (errors -> bad_args); the conversion is
-##   implemented here. site.choose dispatches {"option_index"} directly, which
-##   must already be an exact int (Python type(option_index) == int).
+## - core.menu_choose hands scripts.choose {"option_key"} while dispatched as
+##   verb "menu.choose": Python converts int(option_key) at the call site
+##   (errors -> bad_args); the conversion is implemented here gated on
+##   e.current_verb == "menu.choose". site.choose dispatches {"option_index"}
+##   positionally in Python and must carry an exact int option_index; a bare
+##   option_key is not converted and yields Python's missing-positional
+##   bad_args record.
 ##
 ## Type safety: malformed args/content never raise GDScript runtime errors;
 ## cross-type equality goes through safe helpers, numeric gates validate
@@ -544,7 +547,16 @@ func _execute(e, actions: Array) -> Variant:
 						if typeof(dice[1]) not in [TYPE_INT, TYPE_FLOAT]:
 							return _bad_args(e, "'dice'")
 						amount = dice[1]
-					Body.apply_damage(e, m, amount, a.get("area", null))
+					var area_v: Variant = a.get("area", null)
+					if _py_truthy(area_v):
+						if typeof(area_v) != TYPE_STRING:
+							return _bad_args(e, _py_str(area_v))
+						var body_v: Variant = m.get("body", null)
+						if typeof(body_v) != TYPE_DICTIONARY:
+							return _bad_args(e, "'body'")
+						if not (body_v as Dictionary).has(area_v):
+							return _bad_args(e, "'%s'" % area_v)
+					Body.apply_damage(e, m, amount, area_v)
 			if Support.party(e, true).is_empty():
 				var judged: Variant = e.call_director("tribunal", "judge", {})
 				if _is_error(judged):
@@ -1208,13 +1220,15 @@ static func _join_space(items: Array) -> String:
 
 
 ## Port of choose(e, option_index, **a): menu_choose passes {"option_key"}
-## (Python int(option_key) conversion happens here), site.choose passes
-## {"option_index"} (exact int type gate). Drives every special scene.
+## (Python int(option_key) conversion happens here, gated on the menu.choose
+## dispatch verb), site.choose passes {"option_index"} (exact int type gate;
+## option_key alone is Python's missing-positional bad_args). Drives every
+## special scene.
 func choose(e, args: Dictionary = {}) -> Variant:
 	var index_v: Variant
 	if args.has("option_index"):
 		index_v = args["option_index"]
-	elif args.has("option_key"):
+	elif e.current_verb == "menu.choose" and args.has("option_key"):
 		var conv: Variant = _py_int_arg(e, args["option_key"])
 		if _is_error(conv):
 			return conv
