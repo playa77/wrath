@@ -1,0 +1,13 @@
+{"verb":"session.new","actor":null,"args":{}}
+{"verb":"chr.add","actor":null,"args":{"member":1}}
+{"verb":"post.leave","actor":null,"args":{}}
+{"verb":"trail.move","actor":null,"args":{"dir":"S"}}
+{"verb":"trail.move","actor":null,"args":{"dir":"S"}}
+{"verb":"trail.move","actor":null,"args":{"dir":"S"}}
+{"verb":"trail.move","actor":null,"args":{"dir":"S"}}
+{"verb":"post.leave","actor":null,"args":{}}
+{"verb":"trail.move","actor":null,"args":{"dir":"S"}}
+{"verb":"trail.move","actor":null,"args":{"dir":"S"}}
+{"verb":"trail.move","actor":null,"args":{"dir":"S"}}
+{"verb":"trail.move","actor":null,"args":{"dir":"S"}}
+{"verb":"trail.move","actor":null,"args":{"dir":"W"}}

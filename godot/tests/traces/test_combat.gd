@@ -12,9 +12,9 @@
 ##   player_attack perform_combat, foe_attack counter_passive/put_field):
 ##   live menu/rejection assertions cover options and can_perform, and the
 ##   renegade-medium cast round exercises counter_passive plus sleep.
-## - aftermath defeat delegates to tribunal.judge (Task 26): propagating the
-##   not-ported record rolls the fatal round back; pinned by the fixed all-parry
-##   defeat sequence.
+## - aftermath defeat delegates to tribunal.judge (live since Task 26): the
+##   fatal all-parry round ends with mixed returned/hollowed outcomes,
+##   treasury reset, phase post and autosave; pinned by the fixed sequence.
 ## - aftermath victory with non-empty on_win delegates to scripts.execute
 ##   (Task 24): pinned via the documented call_director internal-handler
 ##   convention (no production combat set carries on_win until sites T23).
@@ -1232,12 +1232,13 @@ func test_victory_treasure_found_item_return_and_infirmary() -> void:
 	Paths.remove_tree(home)
 
 
-# --- defeat -> tribunal lock; live cast round; on_win non-empty lock ---------
+# --- defeat -> tribunal judge; live cast round; on_win non-empty lock -------
 
 
-func test_defeat_tribunal_lock_and_locked_delegation_contracts() -> void:
+func test_defeat_tribunal_and_delegation_contracts() -> void:
 	# Fixed all-parry sequence: party dies on round 6; aftermath "defeat"
-	# delegates tribunal.judge (T26) and dispatch rolls the fatal round back.
+	# delegates tribunal.judge (live since T26) and the fatal round resolves
+	# as a post-phase judge with mixed returned/hollowed outcomes.
 	var pair := _fresh("defeat")
 	var j = pair[0]
 	var home: String = pair[1]
@@ -1252,6 +1253,7 @@ func test_defeat_tribunal_lock_and_locked_delegation_contracts() -> void:
 		[1, 4, 5, 6],
 		[1, 5],
 	]
+	var fatal: Array = []
 	for r in range(round_actors.size()):
 		_do(j, "enc.fight", {}, "defeat round %d fight" % (r + 1))
 		for actor in round_actors[r]:
@@ -1266,22 +1268,59 @@ func test_defeat_tribunal_lock_and_locked_delegation_contracts() -> void:
 			t.eq(e.s["phase"], "encounter", "non-fatal round phase encounter")
 			t.eq(_ev_data(res, res.size() - 1).get("menu_id", ""), "encounter", "encounter menu")
 		else:
-			_expect_error(
-				j, "menu.return", {}, "runtime_module_not_ported",
-				"defeat tribunal judge delegation",
+			fatal = _do(
+				j, "menu.return", {}, "defeat tribunal judge delegation"
 			)
-	t.eq(e.s["phase"], "combat", "defeat rollback keeps combat")
-	t.is_true(e.s["combat"] != null, "defeat rollback keeps combat dict")
-	t.eq(e.s["combat"]["round"], 6, "defeat rollback keeps round 6")
-	t.eq(e.s["combat"]["redo_open"], true, "defeat rollback keeps column ready")
 	t.eq(
-		e.s["combat"]["assign"].keys(), [1, 5],
-		"defeat rollback keeps assign entries",
+		fatal.size(), 10,
+		"fatal round COMBAT x3 + six judge MSGs + autosave"
 	)
 	t.eq(
-		_living_actors(e), [1, 5],
-		"only members 1 and 5 remain for fatal round",
+		_pairs(fatal).slice(0, 9),
+		[
+			["COMBAT", {"foe": 1, "target": 5, "damage": 3}],
+			["COMBAT", {"foe": 3, "target": 1, "damage": 6}],
+			["COMBAT", {"foe": 5, "target": 5, "damage": 1}],
+			["MSG", {"txt_id": "hollowed", "fmt": {"member": 1}}],
+			["MSG", {"txt_id": "returned", "fmt": {"member": 2}}],
+			["MSG", {"txt_id": "hollowed", "fmt": {"member": 3}}],
+			["MSG", {"txt_id": "returned", "fmt": {"member": 4}}],
+			["MSG", {"txt_id": "hollowed", "fmt": {"member": 5}}],
+			["MSG", {"txt_id": "hollowed", "fmt": {"member": 6}}],
+		],
+		"fatal defeat events oracle"
 	)
+	t.eq(_ev(fatal, 9).get("kind", ""), "SAVE_WRITTEN", "defeat autosave last")
+	t.eq(
+		_ev_data(fatal, 9).get("path", ""),
+		home.path_join("saves").path_join("slot0.json"),
+		"defeat autosave slot0 path"
+	)
+	t.eq(e.s["phase"], "post", "defeat returns to post")
+	t.is_null(e.s["combat"], "defeat clears combat")
+	t.is_null(e.s["script_ctx"], "defeat clears script_ctx")
+	t.eq(e.s["world"]["map_id"], "province", "defeat returns to province")
+	t.eq(e.s["world"]["pos"], [37, 24], "defeat returns to post 1")
+	t.eq(e.s["expedition"]["treasury"], 0, "defeat zeros treasury")
+	t.eq(e.s["tick"], 66, "fatal dispatch tick 66")
+	t.eq(
+		_living_actors(e), [1, 2, 3, 4, 5, 6],
+		"judge restores all mustered members non-dead"
+	)
+	for row in [[0, 231], [2, 126], [4, 142], [5, 152]]:
+		var hm: Dictionary = e.s["roster"][row[0]]
+		var mid: int = row[0] + 1
+		t.eq(hm["vital"], "hollowed", "defeat member %d hollowed" % mid)
+		t.eq(hm["frozen"], true, "defeat member %d frozen" % mid)
+		t.eq(hm["level"], 20, "defeat member %d level cap" % mid)
+		t.eq(hm["hp_max"], row[1], "defeat member %d hp_max" % mid)
+		t.eq(hm["hp_cur"], row[1], "defeat member %d hp_cur" % mid)
+	for row in [[1, 4, 16], [3, 4, 10]]:
+		var rm: Dictionary = e.s["roster"][row[0]]
+		var mid: int = row[0] + 1
+		t.eq(rm["vital"], "okay", "defeat member %d returned" % mid)
+		t.eq(rm["hp_cur"], row[1], "defeat member %d hp_cur" % mid)
+		t.eq(rm["attrs"]["con"], row[2], "defeat member %d con" % mid)
 	Paths.remove_tree(home)
 
 	# Non-empty on_win delegates scripts.execute (T24 live) after clearing

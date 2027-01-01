@@ -28,8 +28,8 @@
 ## - trail.perform is live since feats T22 (forwards args unchanged to
 ##   feats.perform); dispatch maps its raw can_perform rejection through
 ##   e.text and direct call_director calls return the raw error record.
-##   trail.step dead-party judge (tribunal T26) still propagates the
-##   runtime_module_not_ported error record through dispatch rollback.
+##   trail.step dead-party judge is live since tribunal T26 (judge events +
+##   autosave in the same dispatch).
 ##   Encounter combat delegations are live since Task 21: these tests assert
 ##   the seed-7 combat start / free-attack outcomes and RNG draw order.
 extends "res://tests/harness/base_test.gd"
@@ -402,16 +402,44 @@ func test_river_hazard_and_dead_party_judge_delegation() -> void:
 		"second river step draws",
 	)
 
-	# Fifth W leaves no living party: step delegates to tribunal.judge
-	# (T26 locked -> runtime_module_not_ported) and dispatch rolls back.
-	_expect_error(
-		j, "trail.move", {"dir": "W"}, "runtime_module_not_ported",
-		"dead party delegates to tribunal judge",
+	# Fifth W kills member 4 on the river and leaves no living party: step
+	# delegates to tribunal.judge (live since T26), which judges every
+	# mustered member in roster order and autosaves at post 1.
+	var fifth := _do(
+		j, "trail.move", {"dir": "W"}, "dead party delegates to tribunal judge"
 	)
-	t.eq(e.s["world"]["pos"], [33, 24], "rollback keeps river pos")
-	t.eq(e.s["moves"], 4, "rollback keeps moves")
-	t.eq(e.s["clock_days"], 6, "rollback keeps clock")
-	t.eq(e.s["roster"][3]["vital"], "okay", "rollback keeps member 4 alive")
+	t.eq(fifth.size(), 8, "fifth W MAP + six judge MSGs + autosave")
+	t.eq(_ev(fifth, 0).get("kind", ""), "MAP", "fifth W MAP first")
+	t.eq(
+		_ev_data(fifth, 0).get("cells", []), [[32, 24]], "fifth W cells"
+	)
+	var judge_msgs := [
+		["hollowed", 1], ["returned", 2], ["hollowed", 3],
+		["returned", 4], ["returned", 5], ["hollowed", 6],
+	]
+	for i in judge_msgs.size():
+		t.eq(
+			_ev(fifth, i + 1).get("kind", ""), "MSG",
+			"judge MSG %d kind" % (i + 1)
+		)
+		t.eq(
+			_ev_data(fifth, i + 1),
+			{
+				"txt_id": judge_msgs[i][0],
+				"fmt": {"member": judge_msgs[i][1]},
+			},
+			"judge MSG %d payload" % (i + 1)
+		)
+	t.eq(_ev(fifth, 7).get("kind", ""), "SAVE_WRITTEN", "judge autosave last")
+	t.eq(e.s["phase"], "post", "dead party returns to post phase")
+	t.eq(e.s["world"]["pos"], [37, 24], "dead party returns to post pos")
+	t.eq(e.s["moves"], 5, "dead party keeps move 5")
+	t.eq(e.s["clock_days"], 8, "dead party keeps clock 8")
+	t.eq(e.s["expedition"]["treasury"], 0, "dead party zeros treasury")
+	t.eq(e.s["roster"][0]["vital"], "hollowed", "member1 hollowed")
+	t.eq(e.s["roster"][0]["frozen"], true, "member1 frozen")
+	t.eq(e.s["roster"][3]["vital"], "okay", "member4 returned")
+	t.eq(e.s["roster"][3]["hp_cur"], 4, "member4 returned hp 4")
 	Paths.remove_tree(home)
 
 

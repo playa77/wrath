@@ -11,7 +11,7 @@
 ## non-verb handlers are called through e.call_director matching the Task 24
 ## precedent:
 ## - sites.enter via e.call_director("sites","enter", {"site": ...}) to reach
-##   sites whose trail routes cross random encounters/T26 wipe paths without
+##   sites whose trail routes cross random encounters/wipe paths without
 ##   obscuring the quest contracts.
 ## - scripts.run_square / scripts.execute via e.call_director to invoke
 ##   specific content rows and DSL actions (filmon, shrine, statues, wood,
@@ -24,8 +24,8 @@
 ##   combat (T21) and calls the `ending` DSL action; the combat route itself is
 ##   exercised structurally in Task 24's voss/climax tests, and end_game is
 ##   driven directly here through the same scripts.execute contract.
-## - tribunal.judge after a party wipe in a script damage action is T26-locked
-##   (returns runtime_module_not_ported); damage tests keep a living member.
+## - tribunal.judge after a party wipe in a script damage action is live since
+##   T26; damage tests here keep a living member.
 extends "res://tests/harness/base_test.gd"
 
 const Journey := preload("res://tests/harness/journey.gd")
