@@ -214,6 +214,10 @@ func handle_token(token: Variant) -> Variant:
 		_dispatch_command({"verb": "session.quit_to_menu", "actor": null, "args": {}}, true)
 		_apply_frame()
 		return null
+	if hud != null and hud.has_method("handle_navigation"):
+		if bool(hud.handle_navigation(token)):
+			_apply_frame()
+			return null
 	var cmd: Variant = menu_controller.handle_token(token)
 	if cmd != null:
 		_on_command(cmd)
@@ -295,8 +299,9 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	var token: Variant = InputTokens.translate_event(event)
-	if token != null:
-		handle_token(token)
+	if token == null:
+		return
+	handle_token(token)
 	get_viewport().set_input_as_handled()
 
 

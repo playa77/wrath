@@ -58,6 +58,9 @@ func test_world_scene_applies_province_model() -> void:
 	t.eq(world.cell_count(), 75 * 50, "province visible cell count")
 	t.eq(world.ground().get_used_cells().size(), 75 * 50, "ground holds visible cells")
 	t.eq(world.entity_count(), 6, "six party members spawned")
+	var expected_feature_count: int = (model["features"] as Array).size()
+	t.is_true(expected_feature_count > 0, "province model has features")
+	t.eq(world.feature_count(), expected_feature_count, "province feature views spawned")
 	t.eq(world.sector_text(), str(model["sector_label"]), "sector label text")
 	t.is_true(world.sector_text() != "", "province has sector label")
 	t.eq(
@@ -73,7 +76,21 @@ func test_world_scene_applies_province_model() -> void:
 	if entities_node is Node2D:
 		t.is_true(entities_node.y_sort_enabled, "Entities y_sort_enabled")
 	t.is_true(world.get_node_or_null("Camera") is Camera2D, "Camera node present")
-	t.is_true(world.get_node_or_null("SectorLabel") is Label, "SectorLabel node present")
+	var overlay_node = world.get_node_or_null("Overlay")
+	t.is_true(overlay_node is CanvasLayer, "Overlay CanvasLayer node present")
+	var sector_node = world.find_child("SectorLabel", true, false)
+	t.is_true(sector_node is Label, "SectorLabel node present")
+	if sector_node is Label:
+		var ancestor: Node = (sector_node as Label).get_parent()
+		var has_canvas_ancestor := false
+		while ancestor != null:
+			if ancestor is CanvasLayer:
+				has_canvas_ancestor = true
+			ancestor = ancestor.get_parent()
+		t.is_true(
+			has_canvas_ancestor,
+			"SectorLabel screen-anchored under a CanvasLayer"
+		)
 	var atlas = TileAtlas.new(palette)
 	t.eq(
 		ground.get_cell_source_id(Vector2i(0, 0)),
@@ -100,10 +117,41 @@ func test_world_scene_applies_province_model() -> void:
 		var vis: Dictionary = views[0].visual()
 		t.is_true(bool(vis["texture_loaded"]), "member sprite texture loaded")
 		t.is_true(not bool(vis["placeholder"]), "member sprite not placeholder")
+	var feature_views: Array = []
+	if entities_node is Node2D:
+		for child in entities_node.get_children():
+			var script_v: Variant = child.get_script()
+			if (
+				script_v is Script
+				and str((script_v as Script).resource_path) == "res://world/feature_view.gd"
+			):
+				feature_views.append(child)
+	t.eq(feature_views.size(), expected_feature_count, "feature views under Entities")
+	var expected_feature_symbols: Array = []
+	var expected_feature_positions: Array = []
+	for feature_v in (model["features"] as Array):
+		if typeof(feature_v) != TYPE_DICTIONARY:
+			continue
+		expected_feature_symbols.append(int((feature_v as Dictionary)["symbol_id"]))
+		expected_feature_positions.append(
+			ground.map_to_local((feature_v as Dictionary)["pos"])
+		)
+	var actual_feature_symbols: Array = []
+	var actual_feature_positions: Array = []
+	for feature_view in feature_views:
+		actual_feature_symbols.append(int(feature_view.symbol_id))
+		actual_feature_positions.append((feature_view as Node2D).position)
+	t.eq(actual_feature_symbols, expected_feature_symbols, "feature view symbol ids")
+	t.eq(actual_feature_positions, expected_feature_positions, "feature view positions")
+	if feature_views.size() > 0:
+		var feature_vis: Dictionary = feature_views[0].visual()
+		t.is_true(bool(feature_vis["texture_loaded"]), "feature sprite texture loaded")
+		t.is_true(not bool(feature_vis["placeholder"]), "feature not placeholder")
 	# Re-applying clears prior cells and entities instead of duplicating them.
 	world.apply(model, registry, palette)
 	t.eq(world.cell_count(), 75 * 50, "second apply keeps cell count")
 	t.eq(world.entity_count(), 6, "second apply keeps entity count")
+	t.eq(world.feature_count(), expected_feature_count, "second apply keeps feature count")
 	world.free()
 	Paths.remove_tree(home)
 
@@ -129,6 +177,7 @@ func test_fog_renders_only_visible_cells_and_error_model_is_ignored() -> void:
 		return
 	world.apply(fog_model, registry, palette)
 	t.eq(world.cell_count(), 3, "only visible cells rendered")
+	t.eq(world.feature_count(), 0, "no features spawned")
 	var ground: TileMapLayer = world.ground()
 	t.eq(
 		ground.get_cell_source_id(Vector2i(0, 0)),
@@ -169,9 +218,114 @@ func test_fog_renders_only_visible_cells_and_error_model_is_ignored() -> void:
 	fresh.apply({"__err__": "ContentError"}, registry, palette)
 	t.eq(fresh.cell_count(), 0, "error model renders nothing")
 	t.eq(fresh.entity_count(), 0, "error model spawns nothing")
+	t.eq(fresh.feature_count(), 0, "error model spawns no features")
 	t.eq(fresh.camera_position(), Vector2.ZERO, "camera defaults to origin")
 	t.eq(fresh.sector_text(), "", "sector label empty")
 	fresh.free()
+
+
+func test_site_features_respect_visibility_fog() -> void:
+	var regs := ContentLoad.load_all("res://content")
+	var palette = Palette.new(regs)
+	var registry = SpriteRegistry.new(regs)
+	var site_model := {
+		"map_kind": "site",
+		"width": 3,
+		"height": 2,
+		"tiles": [["wall", "floor", "door"], ["panel", "trap", "floor"]],
+		"visible": [[true, true, false], [true, false, false]],
+		"features": [
+			{"kind": "feature", "feature_kind": "door", "id": 1, "name": "d",
+				"pos": Vector2i(0, 0), "symbol_id": 309},
+			{"kind": "feature", "feature_kind": "panel", "id": 2, "name": "p",
+				"pos": Vector2i(1, 0), "symbol_id": 310},
+			{"kind": "feature", "feature_kind": "trap", "id": 3, "name": "t",
+				"pos": Vector2i(2, 0), "symbol_id": 318},
+			{"kind": "feature", "feature_kind": "door", "id": 4, "name": "d2",
+				"pos": Vector2i(1, 1), "symbol_id": 309},
+			{"kind": "feature", "feature_kind": "panel", "id": 5, "name": "p2",
+				"pos": Vector2i(0, 1), "symbol_id": 310},
+		],
+		"entities": [],
+		"camera": Vector2i(1, 0),
+		"sector_label": "",
+	}
+	var world = _instantiate_scene("res://world/isometric_world.tscn")
+	if world == null:
+		return
+	world.apply(site_model, registry, palette)
+	t.eq(world.entity_count(), 0, "no entity views for site features")
+	t.eq(world.feature_count(), 3, "only visible site features spawned")
+	var ground: TileMapLayer = world.ground()
+	var entities_node = world.get_node_or_null("Entities")
+	var feature_views: Array = []
+	if entities_node is Node2D:
+		for child in entities_node.get_children():
+			var script_v: Variant = child.get_script()
+			if (
+				script_v is Script
+				and str((script_v as Script).resource_path) == "res://world/feature_view.gd"
+			):
+				feature_views.append(child)
+	var symbols: Array = []
+	var positions: Array = []
+	for feature_view in feature_views:
+		symbols.append(int(feature_view.symbol_id))
+		positions.append((feature_view as Node2D).position)
+	t.eq(symbols, [309, 310, 310], "visible door/panel/trap feature symbols")
+	t.eq(
+		positions,
+		[ground.map_to_local(Vector2i(0, 0)), ground.map_to_local(Vector2i(1, 0)),
+			ground.map_to_local(Vector2i(0, 1))],
+		"visible feature positions"
+	)
+	t.is_true(not symbols.has(318), "hidden trap feature skipped")
+	world.free()
+
+
+func test_world_feature_kinds_post_resthouse_site_return_render() -> void:
+	var regs := ContentLoad.load_all("res://content")
+	var palette = Palette.new(regs)
+	var registry = SpriteRegistry.new(regs)
+	var world_model := {
+		"map_kind": "world",
+		"width": 2,
+		"height": 2,
+		"tiles": [["trail", "trail"], ["trail", "trail"]],
+		"visible": [[true, true], [true, true]],
+		"features": [
+			{"kind": "feature", "feature_kind": "post", "id": 1, "name": "post",
+				"pos": Vector2i(0, 0), "symbol_id": 321},
+			{"kind": "feature", "feature_kind": "resthouse", "id": 2, "name": "rest",
+				"pos": Vector2i(1, 0), "symbol_id": 322},
+			{"kind": "feature", "feature_kind": "site", "id": 3, "name": "site",
+				"pos": Vector2i(0, 1), "symbol_id": 323},
+			{"kind": "feature", "feature_kind": "return", "id": 4, "name": "return",
+				"pos": Vector2i(1, 1), "symbol_id": 311},
+		],
+		"entities": [],
+		"camera": Vector2i(0, 0),
+		"sector_label": "AI",
+	}
+	var world = _instantiate_scene("res://world/isometric_world.tscn")
+	if world == null:
+		return
+	world.apply(world_model, registry, palette)
+	t.eq(world.feature_count(), 4, "four world feature views spawned")
+	var entities_node = world.get_node_or_null("Entities")
+	var symbols: Array = []
+	if entities_node is Node2D:
+		for child in entities_node.get_children():
+			var script_v: Variant = child.get_script()
+			if (
+				script_v is Script
+				and str((script_v as Script).resource_path) == "res://world/feature_view.gd"
+			):
+				symbols.append(int(child.symbol_id))
+				var vis: Dictionary = child.visual()
+				t.is_true(bool(vis["texture_loaded"]), "feature texture loaded for %d" % int(child.symbol_id))
+	t.eq(symbols, [321, 322, 323, 311], "post/resthouse/site/return symbols render")
+	world.free()
 
 
 func test_entity_views_and_factory_spawn_bind_and_clear() -> void:
@@ -265,6 +419,19 @@ func test_entity_views_and_factory_spawn_bind_and_clear() -> void:
 	)
 	t.eq(automaton_visual["tint"], "badlands", "automaton tint token")
 	t.is_true(bool(automaton_visual["texture_loaded"]), "automaton texture loaded")
+	var feature := {"kind": "feature", "symbol_id": 321, "pos": Vector2i(1, 1)}
+	var feature_view = factory.spawn(feature, registry, palette)
+	t.eq(created.size(), 4, "created fired for feature")
+	t.eq(feature_view.symbol_id, 321, "feature symbol_id")
+	var feature_visual: Dictionary = feature_view.visual()
+	t.eq(
+		feature_visual["sprite"],
+		"res://assets/kenney/isometric_buildings/buildingTiles_002.png",
+		"feature sprite path"
+	)
+	t.eq(feature_visual["tint"], "brass", "feature tint token")
+	t.is_true(bool(feature_visual["texture_loaded"]), "feature texture loaded")
+	t.is_true(not bool(feature_visual["placeholder"]), "feature not placeholder")
 	var unknown_auto = factory.spawn(
 		{"kind": "automaton", "symbol_id": 999, "states": []}, registry, palette
 	)
@@ -296,7 +463,7 @@ func test_entity_views_and_factory_spawn_bind_and_clear() -> void:
 	], registry, palette)
 	t.eq(batch.size(), 2, "spawn_all returns one view per entity")
 	t.eq(container.get_child_count(), 2, "spawn_all adds views to container")
-	t.eq(created.size(), 8, "created fired for every spawn")
+	t.eq(created.size(), 9, "created fired for every spawn")
 	factory.clear()
 	t.eq(container.get_child_count(), 0, "clear after spawn_all empties container")
 	factory.free()

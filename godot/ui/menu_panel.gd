@@ -1,9 +1,17 @@
 # Version: 0.3.0-dev | 2027-01-01
-## Menu panel: renders a MenuController title/options/form rows as keyboard-
-## focusable buttons. Activating a button routes through the controller's
-## _command path (same as an accelerator key); a command dict is emitted,
-## while a null result means a form opened and the panel refreshes to show
-## the form prompt, buffer and error rows from render_rows().
+## Menu panel: renders a MenuController title/options/form rows as mouse-
+## clickable buttons plus an explicit keyboard/gamepad selection index.
+##
+## Input ownership (Plan 2 final review Critical #1): buttons use FOCUS_NONE
+## so a mouse click never grabs Godot GUI focus and arrow/enter keys never
+## reach both the GUI and the token pipeline. MenuPanel owns semantic
+## selection navigation via handle_navigation(token): direction moves the
+## highlighted option (except trail/site movement menus), enter activates the
+## selected option through controller._command, and forms always yield to the
+## controller so typing/enter/escape keep working. Activating an option routes
+## through the controller's _command path (same as an accelerator key); a
+## command dict is emitted, while a null result means a form opened and the
+## panel refreshes to show the form prompt, buffer and error rows.
 ##
 ## Buttons live in a reusable pool: a refresh triggered from inside a
 ## button's pressed signal must never free that emitting button (Godot locks
@@ -13,6 +21,7 @@ extends PanelContainer
 signal command_emitted(cmd)
 
 const UiStyle := preload("res://ui/ui_style.gd")
+const DEFAULT_HIGHLIGHT := Color(212.0 / 255.0, 160.0 / 255.0, 23.0 / 255.0)
 
 var title_label: Label
 var options_box: VBoxContainer
@@ -23,7 +32,12 @@ var _option_buttons: Array = []
 var _visible_options: Array = []
 var _rows: Array = []
 var _controller = null
+var _palette = null
 var _built := false
+var _selected_index: int = 0
+var _last_ident: String = ""
+var _last_open_generation: int = -1
+var _last_page: int = -1
 
 
 func _ready() -> void:
@@ -58,13 +72,15 @@ func _ensure_built() -> void:
 func bind(menu_controller, palette) -> void:
 	_ensure_built()
 	_controller = menu_controller
+	_palette = palette
 	if palette != null:
 		UiStyle.apply(self, palette)
 	refresh()
 
 
-## Rebuild title, option buttons, focus neighbors and form/hint rows from
-## the bound controller's current state.
+## Rebuild title, option buttons and form/hint rows from the bound
+## controller's current state. Selection resets to 0 when a new menu is
+## opened (ident/page/open generation change) and is clamped otherwise.
 func refresh() -> void:
 	_ensure_built()
 	if _controller == null:
@@ -75,9 +91,25 @@ func refresh() -> void:
 		_rows = []
 		_visible_options = []
 		_option_buttons = []
+		_selected_index = 0
+		_last_ident = ""
+		_last_open_generation = -1
+		_last_page = -1
 		for button_v in _button_pool:
 			(button_v as Button).visible = false
 		return
+	var ident := str(_controller.ident)
+	var generation := int(_controller.open_generation)
+	var page := int(_controller.page)
+	if (
+		ident != _last_ident
+		or generation != _last_open_generation
+		or page != _last_page
+	):
+		_last_ident = ident
+		_last_open_generation = generation
+		_last_page = page
+		_selected_index = 0
 	var title := str(_controller.title)
 	if title == "":
 		title = "Menu"
@@ -104,6 +136,8 @@ func refresh() -> void:
 			hints.append(str(render_rows[i]))
 		rows_label.text = "\n".join(hints)
 		rows_label.visible = not hints.is_empty()
+	_clamp_selection()
+	_update_highlight()
 
 
 func option_buttons() -> Array:
@@ -121,10 +155,113 @@ func row_texts() -> Array:
 	return _rows.duplicate()
 
 
+## Index of the currently highlighted option among visible_options().
+func selected_index() -> int:
+	_ensure_built()
+	_clamp_selection()
+	return _selected_index
+
+
+## Highlight a visible option by index (clamped to the current page).
+func select_option(index: int) -> void:
+	_ensure_built()
+	_clamp_selection()
+	var count := _visible_options.size()
+	if count <= 0:
+		_selected_index = 0
+	else:
+		_selected_index = clampi(index, 0, count - 1)
+	_update_highlight()
+
+
+## Handle semantic navigation tokens for the menu option list. Returns true
+## when the token was consumed by selection navigation; false leaves the
+## token to MenuController (form typing/enter/escape, trail/site movement,
+## accelerators and paging).
+func handle_navigation(token: Variant) -> bool:
+	_ensure_built()
+	if _controller == null or typeof(token) != TYPE_DICTIONARY:
+		return false
+	var tok: Dictionary = token
+	var form_v: Variant = _controller.form
+	if typeof(form_v) == TYPE_DICTIONARY and not (form_v as Dictionary).is_empty():
+		return false
+	if (
+		str(_controller.ident) != _last_ident
+		or int(_controller.open_generation) != _last_open_generation
+		or int(_controller.page) != _last_page
+	):
+		refresh()
+	var kind := str(tok.get("kind", ""))
+	if kind == "direction":
+		if _is_trail_or_site_move_menu():
+			return false
+		var count := _visible_options.size()
+		if count <= 0:
+			return false
+		_clamp_selection()
+		var value := str(tok.get("value", ""))
+		if value == "N" or value == "W":
+			_selected_index = posmod(_selected_index - 1, count)
+		elif value == "S" or value == "E":
+			_selected_index = posmod(_selected_index + 1, count)
+		else:
+			return false
+		_update_highlight()
+		return true
+	if kind == "enter":
+		_clamp_selection()
+		if _selected_index >= 0 and _selected_index < _visible_options.size():
+			var option_v: Variant = _visible_options[_selected_index]
+			if typeof(option_v) == TYPE_DICTIONARY:
+				_activate_index(_selected_index)
+				return true
+		return false
+	return false
+
+
+func _is_trail_or_site_move_menu() -> bool:
+	if _controller == null:
+		return false
+	var phase := str(_controller.phase)
+	var ident := str(_controller.ident)
+	return (phase == "trail" or phase == "site") and (ident == "trail" or ident == "site")
+
+
+func _clamp_selection() -> void:
+	var count := _visible_options.size()
+	if count <= 0:
+		_selected_index = 0
+	elif _selected_index < 0 or _selected_index >= count:
+		_selected_index = 0
+
+
+func _highlight_color() -> Color:
+	if _palette != null and _palette.has("sun_gold"):
+		var colour: Variant = _palette.rgb("sun_gold")
+		if colour is Color:
+			return colour
+	return DEFAULT_HIGHLIGHT
+
+
+func _update_highlight() -> void:
+	var colour := _highlight_color()
+	for i in _option_buttons.size():
+		var button: Button = _option_buttons[i]
+		var selected := i == _selected_index
+		button.set_meta("selected", selected)
+		if selected:
+			button.add_theme_color_override("font_color", colour)
+			button.add_theme_color_override("font_hover_color", colour)
+		else:
+			button.remove_theme_color_override("font_color")
+			button.remove_theme_color_override("font_hover_color")
+
+
 func _configure_buttons(visible: Array, render_rows: Array) -> void:
 	while _button_pool.size() < visible.size():
 		var fresh := Button.new()
-		fresh.focus_mode = Control.FOCUS_ALL
+		fresh.focus_mode = Control.FOCUS_NONE
 		fresh.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		fresh.pressed.connect(_on_button_pressed.bind(fresh))
 		options_box.add_child(fresh)
@@ -132,6 +269,7 @@ func _configure_buttons(visible: Array, render_rows: Array) -> void:
 	_option_buttons = []
 	for i in _button_pool.size():
 		var button: Button = _button_pool[i]
+		button.focus_mode = Control.FOCUS_NONE
 		if i >= visible.size():
 			button.visible = false
 			button.set_meta("option_index", -1)
@@ -150,28 +288,23 @@ func _configure_buttons(visible: Array, render_rows: Array) -> void:
 		else:
 			button.text = "[%s] %s" % [str(option.get("key", "")), str(option.get("label", ""))]
 		_option_buttons.append(button)
-	_wire_focus(_option_buttons)
 
 
-func _wire_focus(buttons: Array) -> void:
-	var count := buttons.size()
-	if count == 0:
+func _activate_index(index: int) -> void:
+	if _controller == null:
 		return
-	for i in count:
-		var button: Button = buttons[i]
-		var prev: Button = buttons[(i - 1 + count) % count]
-		var next: Button = buttons[(i + 1) % count]
-		if count == 1:
-			var self_path := button.get_path_to(button)
-			button.focus_neighbor_top = self_path
-			button.focus_neighbor_bottom = self_path
-			button.focus_neighbor_left = self_path
-			button.focus_neighbor_right = self_path
-		else:
-			button.focus_neighbor_top = button.get_path_to(prev)
-			button.focus_neighbor_left = button.get_path_to(prev)
-			button.focus_neighbor_bottom = button.get_path_to(next)
-			button.focus_neighbor_right = button.get_path_to(next)
+	if index < 0 or index >= _visible_options.size():
+		return
+	var option_v: Variant = _visible_options[index]
+	if typeof(option_v) != TYPE_DICTIONARY:
+		return
+	_selected_index = index
+	_update_highlight()
+	var result: Variant = _controller._command(option_v)
+	if typeof(result) == TYPE_DICTIONARY:
+		command_emitted.emit(result)
+	else:
+		refresh()
 
 
 func _on_button_pressed(button: Button) -> void:
@@ -180,11 +313,4 @@ func _on_button_pressed(button: Button) -> void:
 	var index := int(button.get_meta("option_index", -1))
 	if index < 0 or index >= _visible_options.size():
 		return
-	var option_v: Variant = _visible_options[index]
-	if typeof(option_v) != TYPE_DICTIONARY:
-		return
-	var result: Variant = _controller._command(option_v)
-	if typeof(result) == TYPE_DICTIONARY:
-		command_emitted.emit(result)
-	else:
-		refresh()
+	_activate_index(index)

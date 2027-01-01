@@ -108,6 +108,9 @@ var phase: String = "boot"
 var member_ids: Array = []
 var stock_rows: Dictionary = {}
 var post_context: Variant = null
+## Incremented on every open() so UI selection state can reset even when the
+## same descriptor id is reopened (e.g. chapter after a submenu round-trip).
+var open_generation: int = 0
 
 
 ## Mirror MenuSession.__init__: thaw the menu registry rows (ints not floats),
@@ -139,6 +142,7 @@ func _init(regs: Dictionary) -> void:
 ## so later appends (chapter "O") and filters never touch stored descriptors.
 @warning_ignore("shadowed_variable")
 func open(descriptor: Variant, ctx: Dictionary = {}, data_rows: Array = []) -> void:
+	open_generation += 1
 	var desc: Dictionary
 	if typeof(descriptor) == TYPE_STRING:
 		var key := str(descriptor)

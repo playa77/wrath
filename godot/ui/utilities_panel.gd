@@ -56,7 +56,7 @@ func bind(menu_controller) -> void:
 		var button := Button.new()
 		button.name = "Option" + str(opt.get("key", str(_buttons.size())))
 		button.text = label
-		button.focus_mode = Control.FOCUS_ALL
+		button.focus_mode = Control.FOCUS_NONE
 		button.set_meta("option_key", str(opt.get("key", "")))
 		button.pressed.connect(_press_option.bind(opt))
 		_options_box.add_child(button)
