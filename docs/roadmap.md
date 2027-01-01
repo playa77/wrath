@@ -1,3 +1,25 @@
+## Godot 4 rewrite status
+
+The roadmap below is the **historical implementation roadmap of the original
+Python oracle implementation** (Python 3.12 + tcod); it was completed and is
+retained intact as the reference for parity. The Godot 4.8 rewrite is planned
+and executed separately through the design specification and its plans:
+
+- **Plan 1 — engine parity (complete):** spec phases 0–3; bit-exact engine
+  port and golden-hash parity gate; see `docs/verification_audit.md`
+  "Godot engine parity (Plan 1)".
+- **Plan 2 — presentation & platform (complete):** spec phases 4–5; autoload
+  services, isometric world, UI panels, `MenuController`/`InputMap`,
+  pacing/demo, smoke/screenshot CLI, CC0 assets, Linux-first export presets
+  and CI gates; FR map remapped to Godot tests in `docs/fr_coverage.md`;
+  evidence in `docs/verification_audit.md`
+  "Godot presentation & platform (Plan 2)".
+- **Plan 3 — Python removal (pending):** spec phase 6; remove `src/`,
+  `tests/`, `tools/`, `deploy/` and `pyproject.toml`, retire the oracle CI
+  matrix, and run the final verification pass.
+
+---
+
 # Implementation Roadmap — *The Cradle Plateau: The Wrath of Doctor Voss*
 
 This roadmap is the third document of the set ("Doc 3" per Doc 2 §2's file-ownership rule). It is a pure sequencing and allocation layer: it introduces **no new game values**. Every mechanic, number, string, and row comes from Doc 1 (design_document.md) or Doc 2 (technical_specification.md), cited per work package. The only roadmap-level decisions are listed in §0.3 and are closed — an agent that finds a value missing from Doc 1/Doc 2 and not covered by §0.3 must stop and flag it, not invent one.

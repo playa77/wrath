@@ -210,7 +210,21 @@ static func _make_sinks(paths, regs: Dictionary) -> Dictionary:
 	}
 
 
-## Scan res://sim/directors/*.gd once per construction. Each director
+## Map a directory entry to the loadable script name. Exported packs list
+## compiled scripts as `*.gd.remap` + `*.gdc`; both normalize to `*.gd` so
+## load() resolves the remap. Sidecars and anything else return "".
+static func director_script_name(entry: String) -> String:
+	if entry.ends_with(".gd.remap"):
+		return entry.trim_suffix(".remap")
+	if entry.ends_with(".gdc"):
+		return entry.trim_suffix(".gdc") + ".gd"
+	if entry.ends_with(".gd"):
+		return entry
+	return ""
+
+
+## Scan res://sim/directors once per construction, under source trees
+## (*.gd) and exported packs (*.gd.remap / *.gdc) alike. Each director
 ## script declares `const DIRECTOR_NAME := "<module>"` and its handler
 ## methods take (engine, args) — the port's stand-in for Python's
 ## module-level functions over the engine.
@@ -219,16 +233,20 @@ func _scan_directors() -> Dictionary:
 	var dir := DirAccess.open("res://sim/directors")
 	if dir == null:
 		return out
+	var seen: Dictionary = {}
 	dir.list_dir_begin()
 	var entry := dir.get_next()
 	while entry != "":
-		if not dir.current_is_dir() and entry.ends_with(".gd"):
-			var script: GDScript = load("res://sim/directors/" + entry)
-			if script != null:
-				var inst = script.new()
-				var dname = inst.get("DIRECTOR_NAME")
-				if typeof(dname) == TYPE_STRING:
-					out[dname] = inst
+		if not dir.current_is_dir():
+			var script_name := director_script_name(entry)
+			if script_name != "" and not seen.has(script_name):
+				seen[script_name] = true
+				var script: GDScript = load("res://sim/directors/" + script_name)
+				if script != null:
+					var inst = script.new()
+					var dname = inst.get("DIRECTOR_NAME")
+					if typeof(dname) == TYPE_STRING:
+						out[dname] = inst
 		entry = dir.get_next()
 	dir.list_dir_end()
 	return out

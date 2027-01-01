@@ -24,6 +24,7 @@ jobs:
 
   godot-verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -37,9 +38,35 @@ jobs:
           unzip godot.zip
           chmod +x Godot_v4.8-stable_linux.x86_64
           ./Godot_v4.8-stable_linux.x86_64 --version
+      - name: Import Godot assets
+        run: ./Godot_v4.8-stable_linux.x86_64 --headless --path godot --import
       - name: Headless test suite
-        run: ./Godot_v4.8-stable_linux.x86_64 --headless --path godot -s res://tests/harness/run_tests.gd
+        run: |
+          set -o pipefail
+          ./Godot_v4.8-stable_linux.x86_64 --headless --path godot -s res://tests/harness/run_tests.gd 2>&1 | tee godot-tests.log
+          if grep -q "SCRIPT ERROR" godot-tests.log; then echo "SCRIPT ERROR detected in Godot suite"; exit 1; fi
+      - name: Headless logic smoke
+        run: CRADLE_HOME="$RUNNER_TEMP/cradle-smoke" ./Godot_v4.8-stable_linux.x86_64 --headless --path godot -- --smoke --seed 7
+      - name: Install xvfb
+        run: sudo apt-get update && sudo apt-get install -y xvfb
+      - name: Screenshot smoke
+        run: |
+          CRADLE_HOME="$RUNNER_TEMP/cradle-shot" xvfb-run -a ./Godot_v4.8-stable_linux.x86_64 --path godot -- --smoke --seed 7 --screenshot "$RUNNER_TEMP/smoke.png"
+          test -s "$RUNNER_TEMP/smoke.png"
       - name: Cross-engine parity
         env:
           GODOT: ./Godot_v4.8-stable_linux.x86_64
         run: python tools/parity.py
+      - name: Install export templates
+        run: |
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.8.stable"
+          curl -L -o /tmp/templates.tpz https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz
+          unzip -q /tmp/templates.tpz -d /tmp/templates
+          cp /tmp/templates/templates/linux_release.x86_64 "$HOME/.local/share/godot/export_templates/4.8.stable/"
+          cp /tmp/templates/templates/version.txt "$HOME/.local/share/godot/export_templates/4.8.stable/"
+      - name: Export Linux build
+        run: |
+          mkdir -p build/linux
+          ./Godot_v4.8-stable_linux.x86_64 --headless --path godot --export-release "Linux" "$PWD/build/linux/cradle.x86_64"
+      - name: Packaged smoke
+        run: CRADLE_HOME="$RUNNER_TEMP/cradle-pkg" ./build/linux/cradle.x86_64 --headless -- --smoke --seed 7

@@ -89,6 +89,11 @@ static func lint_strings(regs: Dictionary, blocklist: Array = C8_BLOCKLIST) -> b
 ## summary also counts ANCHOR_CHECKS — a Python-side Phase-2 hook that is
 ## empty today, so the shipped pack's count is the rules.json audit suite
 ## alone; the contentaudit itself is not ported.
+##
+## RULING (Plan 2 T2): check() keeps Python's summary count (ANCHOR_CHECKS
+## is empty in Python today); the content audit is enforced by the Content
+## autoload in dev/test (ContentAudit.audit) rather than changing check()'s
+## parity output.
 static func check(content_dir: String) -> bool:
 	var regs := load_all(content_dir)
 	if regs.is_empty():
