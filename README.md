@@ -1,4 +1,4 @@
-<!-- Version: 0.3.0-dev | 2027-01-01 -->
+<!-- Version: 0.3.0 | 2027-01-01 -->
 # The Cradle Plateau: The Wrath of Doctor Voss
 
 A deterministic, isometric expedition CRPG rebuilt in **Godot 4.8** (GDScript)
@@ -7,10 +7,10 @@ six-member expedition, manage credit and equipment, visit eleven sites, and
 follow Filmon's investigation to either ending. Play continues after the ending
 rewards.
 
-Version **0.3.0-dev**: the Godot rewrite is complete through **Plan 2**
-(presentation & platform, spec phases 4–5). The original Python 3.12 + tcod
-implementation remains in `src/` and `tests/` as the **parity oracle** until
-Plan 3 (Python removal).
+Version **0.3.0**: the Godot 4.8 rewrite is complete through spec phase 6.
+The repository is the Godot game, its content pack, golden replay scripts and
+documentation; the original Python 3.12 + tcod parity oracle and its tooling
+were removed in Plan 3.
 
 ## Play
 
@@ -70,15 +70,8 @@ GODOT=/path/to/Godot_v4.8-stable_linux.x86_64
 # One-time asset import in a fresh checkout/worktree
 "$GODOT" --headless --path godot --import
 
-# Full Godot headless suite (golden replays, parity traces, presentation tests)
+# Full Godot headless suite (golden replays, traces, presentation tests)
 "$GODOT" --headless --path godot -s res://tests/harness/run_tests.gd
-
-# Cross-engine parity: Python oracle vs Godot event streams (13 scripts)
-GODOT="$GODOT" .venv/bin/python tools/parity.py
-
-# Python oracle suite (retained until Plan 3)
-.venv/bin/cradle-content-check
-.venv/bin/python -m pytest -q
 
 # Headless logic smoke (boot -> new -> add -> save -> quit -> continue)
 CRADLE_HOME=/tmp/cradle-smoke "$GODOT" --headless --path godot -- --smoke --seed 7
@@ -93,12 +86,14 @@ test -s /tmp/smoke.png
 export the rendered viewport frame. The four primary golden scripts replay
 three times each and compare RNG and event-stream hashes against
 `golden/hashes.json`; `golden/advanced_training.txt` replays once against
-Python-oracle hashes. [docs/fr_coverage.md](docs/fr_coverage.md) maps all 95
-FRs to Godot test files and is enforced by `godot/tests/test_fr_coverage.gd`.
+frozen oracle-hash constants. [docs/fr_coverage.md](docs/fr_coverage.md) maps
+all 95 FRs to Godot test files and is enforced by
+`godot/tests/test_fr_coverage.gd`.
 
 ## Build and export
 
-`godot/export_presets.cfg` commits three Godot 4.8 export presets:
+`godot/export_presets.cfg` commits three Godot 4.8 export presets. Linux
+export and the packaged smoke run in the `godot-verify` CI job.
 
 - **Linux** (preset 0, runnable) — built and smoke-tested in the `godot-verify`
   CI job:
@@ -118,11 +113,11 @@ FRs to Godot test files and is enforced by `godot/tests/test_fr_coverage.gd`.
 
 - CC0 asset provenance and coverage mapping: [godot/assets/ASSETS.md](godot/assets/ASSETS.md)
 - Design specification: [docs/superagent/specs/2026-12-31-godot-4-rewrite-design.md](docs/superagent/specs/2026-12-31-godot-4-rewrite-design.md)
-- Plan 2 (presentation & platform): [docs/superagent/plans/2027-01-01-godot-rewrite-presentation-platform.md](docs/superagent/plans/2027-01-01-godot-rewrite-presentation-platform.md)
+- Plan 3 (Python removal): [docs/superagent/plans/2027-01-01-godot-rewrite-python-removal.md](docs/superagent/plans/2027-01-01-godot-rewrite-python-removal.md)
+- Plan 2 (presentation & platform, historical): [docs/superagent/plans/2027-01-01-godot-rewrite-presentation-platform.md](docs/superagent/plans/2027-01-01-godot-rewrite-presentation-platform.md)
 - FR traceability map: [docs/fr_coverage.md](docs/fr_coverage.md)
 - Verification audit (measured evidence): [docs/verification_audit.md](docs/verification_audit.md)
 - Implementation roadmap: [docs/roadmap.md](docs/roadmap.md)
 - Source-contradiction resolutions: [docs/implementation_decisions.md](docs/implementation_decisions.md)
 
-Version `0.3.0-dev` is the Godot rewrite in progress; no v1.0.0 release tag is
-claimed.
+Version 0.3.0 is the Godot game release; no v1.0.0 release tag is claimed.

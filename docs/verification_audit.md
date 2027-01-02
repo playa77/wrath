@@ -1,10 +1,14 @@
-<!-- Version: 0.3.0-dev | 2027-01-01 -->
+<!-- Version: 0.3.0 | 2027-01-01 -->
 # Implementation and verification audit
 
 Prepared by Codex, 2026-11-02. Base: upstream `main` at `872e15c`.
 This is an implementation-candidate audit, not a v1.0.0 release certification.
 The original design/specification remain authoritative subject to the explicit
 [gap decisions](implementation_decisions.md) authorized by the user.
+
+The Python v0.2.0 sections below are historical evidence; the Python
+implementation and its tooling were removed in Plan 3 (see the final section
+"Godot Python removal (Plan 3)").
 
 ## Implemented work packages
 
@@ -471,3 +475,67 @@ Autoloads and sim purity:
   intact (`test_audits` passes in the full suite; final fix wave touched only
   `godot/**` presentation/tests, no `godot/sim/**`, content, golden, fixture
   or Python oracle edits).
+
+## Godot Python removal (Plan 3)
+
+Measured 2027-01-01 at Plan 3 closeout on branch `godot-plan3` (code state at
+the T3 commit; T4 adds this evidence section only) (Godot 4.8-stable headless).
+Plan 3 implements spec phase 6 on top of `476b173` (`main`, Plan 2 PR #6
+merged 2027-01-01; includes `f9cd9b3` export-scan fix). The Python oracle
+(`src/`, `tests/`, `tools/`, `deploy/`, `pyproject.toml`), cross-engine parity
+scripts (`golden/parity/`) and the Python CI job were removed; CI is
+Godot-only; game version is 0.3.0. Golden scripts, `golden/hashes.json`,
+content (48 JSON files) and frozen fixtures are byte-identical to `476b173`.
+
+### Commit range
+
+Base `476b173` (`main`, Plan 2 PR #6 merged); plan commit `d6d587c` ("Add
+Plan 3: Godot rewrite Python removal implementation plan"). Measured code
+state (`git rev-parse --short HEAD` at Step 3) is `00d054a` (T3). Four commits
+from base to measured state (`git log --oneline 476b173..00d054a`):
+
+```
+00d054a Plan 3 T3: set release version 0.3.0
+23319d0 Plan 3 T2: retire oracle CI, make verify workflow Godot-only
+34f1aac Plan 3 T1: retire Python oracle and cross-engine parity assets
+d6d587c Add Plan 3: Godot rewrite Python removal implementation plan
+```
+
+Three task commits follow the plan commit (`git log --oneline d6d587c..00d054a`);
+T4 adds this evidence section only (docs-only commit on top of `00d054a`).
+
+### Measured command results
+
+- Full Godot suite (`--headless --path godot -s res://tests/harness/run_tests.gd`):
+  `55 files, 383 passed, 0 failures`, exit 0, zero `SCRIPT ERROR`, zero leaks
+  (from `/tmp/opencode/plan3_full.log`).
+- Frozen truth: `git diff --exit-code 476b173..HEAD -- golden/hashes.json
+  golden/golden_good.txt golden/golden_evil.txt golden/golden_tribunal.txt
+  golden/golden_site_reset.txt golden/advanced_training.txt
+  godot/tests/fixtures godot/content` exit 0; four golden campaigns ×3 and
+  `advanced_training` passed in the suite; `test_campaigns_gd`
+  `1 files, 5 passed, 0 failures`.
+- Headless smoke: exit 0, zero `SCRIPT ERROR`.
+- xvfb screenshot smoke: exit 0, PNG `1280 x 720` 8-bit/color RGBA,
+  79,603 bytes (`file /tmp/opencode/plan3_shot.png`; benign V-Sync warning).
+- Linux export (`--export-release "Linux" build/linux/cradle.x86_64`) exit 0;
+  packaged `build/linux/cradle.x86_64 --headless -- --smoke --seed 7` exit 0,
+  zero `SCRIPT ERROR`/leaks; exported binary is 79,028,712 bytes.
+- CI workflow: `.github/workflows/verify.yml` has only `godot-verify`
+  (`ubuntu-latest`, `timeout-minutes: 30`, `--import`, `SCRIPT ERROR` guard,
+  headless smoke, xvfb screenshot, export templates, `--export-release
+  "Linux"`, packaged smoke); no `setup-python`, `pytest`, `pyinstaller`,
+  `cradle-content-check`, `tools/parity.py` or Python `verify` matrix.
+  `test_packaging.gd` `1 files, 6 passed, 0 failures`.
+- Version: `project.godot` `config/version="0.3.0"` and
+  `engine.gd::PACKAGE_VERSION="0.3.0"`; new save/config echo stamps `0.3.0`;
+  frozen `python_save.json` remains historical `0.2.0` and loads/byte-matches
+  unchanged (`test_saveio` `1 files, 20 passed, 0 failures`).
+- Sim purity/contracts unchanged: `test_audits` green; four autoloads intact;
+  no `godot/sim/**` edits except `engine.gd` version constant; no
+  content/rule/save-schema changes.
+- FR map: 95 rows, Godot links only, enforced by `test_fr_coverage`
+  (`1 files, 2 passed, 0 failures`).
+
+Remote CI status for the Plan 3 PR is not claimed here unless observed on
+GitHub; local measurements above are the closeout evidence.

@@ -1,29 +1,29 @@
-<!-- Version: 0.3.0-dev | 2027-01-01 -->
-# NEXT — continue the Godot 4.8 rewrite from exactly here
+<!-- Version: 0.3.0 | 2027-01-01 -->
+# NEXT — Godot 4.8 rewrite complete (Plan 3 handoff)
 
-This file is the handoff for the next agent session. It records the original
-plan, what has been achieved, what remains, and every convention/ruling needed
-to continue without re-discovering anything.
+This file is the handoff for the next agent session. Plans 1–3 and spec phases
+0–6 are complete; the repository is the Godot 4.8 game plus docs.
 
-**Read these three documents first (they are the authority):**
+**Read these documents first (they are the authority):**
 - Spec: `docs/superagent/specs/2026-12-31-godot-4-rewrite-design.md`
-- Plan 2 (current, complete): `docs/superagent/plans/2027-01-01-godot-rewrite-presentation-platform.md` (18 tasks, spec phases 4–5)
+- Plan 3 (current, complete): `docs/superagent/plans/2027-01-01-godot-rewrite-python-removal.md` (4 tasks, spec phase 6)
+- Plan 2 (historical): `docs/superagent/plans/2027-01-01-godot-rewrite-presentation-platform.md` (18 tasks, spec phases 4–5)
 - Plan 1 (historical): `docs/superagent/plans/2026-12-31-godot-rewrite-engine-parity.md` (28 tasks, spec phases 0–3)
 
-The project: rewrite the deterministic Python CRPG *The Cradle Plateau: The
-Wrath of Doctor Voss* (Python 3.12 + tcod, still present in `src/`, `tests/`)
-as a Godot 4.8 game, preserving the abstract game logic with **golden-hash
-parity** as the acceptance proof. The Python implementation is the *parity
-oracle* during development and is removed only in a later phase (Plan 3).
+The project is the deterministic isometric CRPG *The Cradle Plateau: The
+Wrath of Doctor Voss* in Godot 4.8, with golden-hash parity preserved. The
+original Python 3.12 + tcod oracle was removed in Plan 3; its frozen fixtures
+and golden hashes remain as truth.
 
 ---
 
 ## 0. TL;DR — resume in 60 seconds
 
-- You are on branch **`godot-plan2`** (local worktree `.worktrees/2027-01-01-godot-rewrite-presentation-platform`; **no PR opened, not pushed — PR/merge pending operator action**). HEAD at handoff: final review fix wave merge `52d16c1` (`Merge final review fix wave: input/focus, world features, pacing, roster detail, Enter semantics`), merging `77b5e88` + `16e75f6`, on top of T18 merge `eb25f76` (`fe8feb6` closeout + `2f76376` fix round 1), Plan 2 T1–T17, and base `512be3d` (main, PR #5 merged).
-- **Plan 2 complete — Tasks 1–18 of 18 (presentation & platform, spec phases 4–5) on branch `godot-plan2`.** All 18 tasks implemented, task-reviewed, and merged locally into `godot-plan2` (plan commit `fcfb79a` through T18: autoload services Content/Game/Saves/Config, CC0 Kenney assets + sprite registry, MenuController/InputMap, isometric world + entity views, UI panels, phase scenes, HUD, Main composition root + pacing/demo/smoke/screenshot CLI, UI reachability + scene integration tests, export presets + CI gates, docs/FR closeout). Final whole-branch review (`512be3d..eb25f76`) returned "With fixes"; its four findings (Critical input/focus; Important world features/sector label, EventQueue clock-origin pacing, `chr.list` roster detail) were fixed in `77b5e88`, one follow-up Enter-semantics regression was fixed in `16e75f6`, and scoped re-review returned all findings ADDRESSED with no new Critical/Important. Measured at final merged HEAD `52d16c1`: Godot full suite `54 files, 380 passed, 0 failures` (zero SCRIPT ERROR/leaks; ~3–4 min incl golden replays); parity 13/13 `PARITY OK`; headless smoke exit 0; xvfb screenshot smoke PNG 79,603 bytes; `docs/fr_coverage.md` 95 rows re-mapped to Godot tests and enforced by `godot/tests/test_fr_coverage.gd`; spec §9 phases 4–5 ✅ (phase 6 deliberately unmarked). Evidence: `docs/verification_audit.md` "Godot presentation & platform (Plan 2)". Python oracle: `cradle-content-check` OK; pytest final measured result `708 passed` (99.81s) after T18 fix round 1 taught `tools/build_content.py` to emit T1's presentation-only `symbols.json` `sprite`/`tint` columns (the closeout run had `707 passed, 1 failed` on `tests/test_content_pack.py::test_generation_is_reproducible` before that fix — see §10); `symbols.json` regenerates byte-for-byte.
-- **Next action:** operator reviews `godot-plan2` (open/merge PR into `main`), then write and execute **Plan 3** (spec phase 6: Python removal — delete `src/`, `tests/`, `tools/`, `deploy/`, `pyproject.toml`, retire the oracle CI matrix, run final verification). Plan 2 deferred minors (T1–T18 plus final-review additions; non-blocking) are listed in §10 below for cleanup during Plan 3 or follow-up.
-- **Plan 1 (historical, complete):** branch `godot-parity` (PR #5) merged into `main` at `512be3d`; its detailed history stays intact in §1/§6 below. Original Python roadmap/implementation remains the parity oracle until Plan 3.
+- **Plan 3 complete — Tasks 1–4 of 4 (spec phase 6: Python removal); all phases 0–6 closed.** Repo contains only the Godot game, `godot/content/`, `golden/` scripts + `hashes.json`, frozen fixtures, CI and docs. `src/`, `tests/`, `tools/`, `deploy/`, `pyproject.toml`, `golden/parity/` are removed; `.github/workflows/verify.yml` has only `godot-verify`.
+- **Version 0.3.0.** `godot/project.godot` and `godot/sim/engine.gd::PACKAGE_VERSION` stamp `0.3.0`; frozen Python save fixture remains `0.2.0` historical truth and still loads.
+- **Measured at Plan 3 closeout:** full suite `55 files, 383 passed, 0 failures` (zero `SCRIPT ERROR`/leaks); golden hashes unchanged (`git diff --exit-code 476b173..HEAD -- golden/...`); headless smoke exit 0; xvfb screenshot non-empty; Linux export + packaged smoke exit 0. Evidence: `docs/verification_audit.md` "Godot Python removal (Plan 3)".
+- **Git history:** Plan 1 merged PR #5 (`512be3d`); Plan 2 merged PR #6 (`476b173`, includes `f9cd9b3` export-scan fix); Plan 3 is the current branch (operator PR/merge action).
+- **No further plan is required by the spec.** Non-blocking follow-ups remain in §6 (Plan 1) and §10 (Plan 2) deferred-minors ledgers: HUD panel overlap at 1280×720, special-panel overlay behavior, FieldNotes display parity, per-apply/per-bind churn, Main hardening, content/defs/saves minors, world/view formation offsets, menu/sprite hardening, window-scale keyboard access, test minor gaps, optional audio/trail-screenshot polish.
 
 ---
 
@@ -580,15 +580,16 @@ Read the plan's task text for each; these are additions from earlier reviews:
 
 ## 7. Scope boundaries
 
-- **Plan 1 and Plan 2 are complete.** The next work is **Plan 3** (spec phase
-  6: Python removal) after the operator reviews the local `godot-plan2` branch
-  (no PR/push yet). Do not start Plan 3 without operator authorization.
+- **Plans 1–3 are complete; spec phases 0–6 are closed.** The Python oracle
+  and its tooling were removed by Plan 3; do not reintroduce Python build or
+  test steps. Frozen `golden/**` and `godot/tests/fixtures/**` are truth —
+  never regenerate them to force a pass.
 - Do not push or merge to `main` without authorization; PR handling is the
   operator's call.
 - If a parity mismatch cannot be resolved by faithful porting (i.e., Python
   depends on something genuinely un-portable), STOP and record it as a ruling
   for the operator — do not paper over it.
-- The Python suite (708 tests) is the oracle while it exists (retired by
+- Historical (Plan 1–2): The Python suite (708 tests) is the oracle while it exists (retired by
   Plan 3); final measured result at T18 is `708 passed` after T18 fix round 1
   (the earlier T18 closeout failure `tests/test_content_pack.py::test_generation_is_reproducible`
   was resolved by emitting the T1 presentation-only `symbols.json`
@@ -621,17 +622,19 @@ Plan 2's author must build on:
 
 ## 9. Quick checklist for the next agent
 
-1. Branch `godot-plan2` (local worktree `.worktrees/2027-01-01-godot-rewrite-presentation-platform`) carries Plan 2 Tasks 1–18 plus the merged final review fix wave (`52d16c1`, HEAD); no PR/push yet — operator review + PR/merge pending action.
+1. Branch carries Plan 3 (base `476b173`, Plan 2 PR #6 merged); operator PR/merge pending.
 2. Fresh worktree: run `Godot_v4.8-stable_linux.x86_64 --headless --path godot --import` once.
-3. Full Godot suite (HEAD `52d16c1`): `54 files, 380 passed, 0 failures` (~3–4 min; zero SCRIPT ERROR/leaks).
-4. Parity: `GODOT=<godot> .venv/bin/python tools/parity.py` → 13 scripts `PARITY OK`.
-5. Python oracle: `.venv/bin/cradle-content-check` OK; `.venv/bin/python -m pytest -q` → `708 passed` (final measured at HEAD `52d16c1`: `708 passed in 99.81s`; `test_generation_is_reproducible` passes and `symbols.json` regenerates byte-for-byte).
-6. Smoke: headless `-- --smoke --seed 7`; rendered `xvfb-run -a ... --smoke --screenshot`.
-7. Next: operator reviews/merges `godot-plan2`; then write and execute Plan 3 (Python removal, spec phase 6). FR map: `docs/fr_coverage.md` (95 rows, Godot links, enforced by `godot/tests/test_fr_coverage.gd`); deferred-minors lists in §6 (Plan 1) and §10 (Plan 2).
+3. Full Godot suite: `55 files, 383 passed, 0 failures` (zero SCRIPT ERROR/leaks).
+4. Smoke: headless `-- --smoke --seed 7`; rendered `xvfb-run -a ... --smoke --screenshot`; Linux `--export-release "Linux"` + packaged smoke (CI-gated and locally run at Plan 3 closeout).
+5. `test_fr_coverage` (95 rows) and `test_audits` (sim purity, 4 autoloads, verb fixture) stay green.
+6. No Python commands remain; `golden/parity/` is removed; `tools/parity.py` is gone.
+7. Follow-ups: deferred-minors lists in §6 (Plan 1) and §10 (Plan 2); no blocking plan remains.
 
 ---
 
 ## 10. Plan 2 (presentation & platform) — complete
+
+**Post-merge note:** Plan 2 was merged into main via PR #6 at 476b173 (2027-01-01, includes f9cd9b3 export-scan fix; CI checks green). Statements below that no PR/merge had occurred are historical from the branch handoff.
 
 Plan 2 = 18 tasks on branch `godot-plan2` (plan commit `fcfb79a`; base
 `512be3d` = `main` with Plan 1 PR #5 merged). All tasks implemented, reviewed
@@ -803,3 +806,54 @@ merge-blocking.
   option, so Enter activates the highlighted option (`cmb.thrust` for the
   first member) rather than controller `menu.return`; non-destructive/redoable,
   retained from `77b5e88` and documented in the re-review.
+
+---
+
+## 11. Plan 3 (Python removal) — complete
+
+Plan 3 = 4 tasks on branch `godot-plan3` (plan commit `d6d587c`; base
+`476b173` = `main`, Plan 2 PR #6 merged 2027-01-01; includes `f9cd9b3`
+export-scan fix). Spec phase 6 is closed; game version is **0.3.0**.
+Measured code state before this docs commit: `00d054a` (T3). Commit range
+from base: `d6d587c` plan, `34f1aac` T1, `23319d0` T2, `00d054a` T3; T4 is
+this docs-only closeout commit.
+
+| Task | Status | Commit | Notes |
+|---|---|---|---|
+| T1 | ✅ | `34f1aac` | Retired Python oracle and cross-engine parity assets: deleted 99 files — `src/` (48), `tests/` (20), `tools/` (15), `golden/parity/` (14), `deploy/pyinstaller.spec`, `pyproject.toml`; `.gitignore` and `test_packaging.gd` updated |
+| T2 | ✅ | `23319d0` | Retired oracle CI: `.github/workflows/verify.yml` is Godot-only (`godot-verify`); `test_packaging.gd` gates updated |
+| T3 | ✅ | `00d054a` | Set release version 0.3.0 (`project.godot`, `engine.gd::PACKAGE_VERSION`); tests updated for package/version/journey |
+| T4 | ✅ | this commit | Final verification and Python-removal docs closeout (README, roadmap, fr_coverage, verification audit, spec, NEXT) |
+
+**Deletion inventory:** `src/`, `tests/`, `tools/`, `deploy/`,
+`pyproject.toml` and `golden/parity/` are removed; the repository is the
+Godot 4.8 game plus `golden/` scripts + `hashes.json`, frozen fixtures, CI
+and docs. `godot/tests/fixtures/python_save.json` remains historical 0.2.0
+truth and still loads. Golden scripts, `golden/hashes.json`, content (48
+JSON files) and frozen fixtures are byte-identical to `476b173`.
+
+**Final measured results (Godot 4.8-stable headless, local):**
+
+- Full suite: `55 files, 383 passed, 0 failures`, exit 0, zero `SCRIPT
+  ERROR`, zero leaks.
+- Frozen truth: `git diff --exit-code 476b173..HEAD -- golden/hashes.json
+  golden/golden_*.txt golden/advanced_training.txt godot/tests/fixtures
+  godot/content` exit 0; `test_campaigns_gd` `1 files, 5 passed, 0 failures`.
+- Headless smoke (`-- --smoke --seed 7`): exit 0, zero `SCRIPT ERROR`.
+- xvfb screenshot smoke: exit 0, PNG 1280×720 RGBA, 79,603 bytes (benign
+  V-Sync warning).
+- Linux export (`--export-release "Linux" build/linux/cradle.x86_64`): exit 0;
+  packaged `--headless -- --smoke --seed 7`: exit 0, zero `SCRIPT ERROR`/leaks;
+  binary 79,028,712 bytes.
+- `test_packaging` `1 files, 6 passed`; `test_saveio` `1 files, 20 passed`;
+  `test_fr_coverage` `1 files, 2 passed`; `test_audits` `1 files, 3 passed`
+  (all 0 failures).
+- CI workflow: `.github/workflows/verify.yml` has only `godot-verify`
+  (`ubuntu-latest`, `timeout-minutes: 30`, import, `SCRIPT ERROR` guard,
+  headless smoke, xvfb screenshot, export templates, Linux export, packaged
+  smoke).
+
+Evidence: `docs/verification_audit.md` "Godot Python removal (Plan 3)";
+plan: `docs/superagent/plans/2027-01-01-godot-rewrite-python-removal.md`.
+Remote CI status for the Plan 3 PR is not claimed unless observed on GitHub.
+Non-blocking follow-ups remain the deferred-minors ledgers in §6 and §10.

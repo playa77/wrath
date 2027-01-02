@@ -1,6 +1,0 @@
-session.new
-chr.add {"member": 1}
-chr.add {"member": 2}
-post.infirmary
-credit.withdraw {"member": 1, "amount": 500}
-menu.choose {"resthouse": true}

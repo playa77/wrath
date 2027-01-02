@@ -95,6 +95,11 @@ func test_project_declares_main_scene() -> void:
 		"res://scenes/main.tscn",
 		"project.godot declares run/main_scene"
 	)
+	t.eq(
+		cfg.get_value("application", "config/version", ""),
+		"0.3.0",
+		"project.godot declares version 0.3.0"
+	)
 
 
 func test_assets_have_import_sidecars() -> void:
@@ -130,9 +135,8 @@ func test_verify_workflow_gates() -> void:
 	var workflow := _workflow_text()
 	t.is_true(workflow != "", "verify.yml readable")
 	var godot_job := _job_block(workflow, "godot-verify")
-	var verify_job := _job_block(workflow, "verify")
 	t.is_true(godot_job != "", "godot-verify job present")
-	t.is_true(verify_job != "", "verify job present")
+	t.eq(_job_block(workflow, "verify"), "", "Python verify job removed")
 	t.is_true(
 		godot_job.contains("timeout-minutes: 30"),
 		"godot-verify has timeout-minutes: 30"
@@ -145,13 +149,20 @@ func test_verify_workflow_gates() -> void:
 		"--export-release",
 		"--smoke",
 		"linux_release.x86_64",
-		"tools/parity.py",
 	]:
 		t.is_true(godot_job.contains(token), "godot-verify contains %s" % token)
-	t.is_true(
-		verify_job.contains("pytest"),
-		"Python pytest step remains in the verify job"
-	)
+	for forbidden in [
+		"setup-python",
+		"pytest",
+		"pyinstaller",
+		"cradle-content-check",
+		"tools/parity.py",
+		"python -m pip",
+	]:
+		t.is_true(
+			not workflow.contains(forbidden),
+			"workflow has no Python/oracle token: %s" % forbidden
+		)
 
 
 # --- helpers -------------------------------------------------------------
@@ -159,9 +170,36 @@ func test_verify_workflow_gates() -> void:
 
 ## Read the workflow above godot/ (repo root .github/workflows/verify.yml).
 func _workflow_text() -> String:
+	return FileAccess.get_file_as_string(
+		_repo_root().path_join(".github/workflows/verify.yml")
+	)
+
+
+## Repository root above the Godot project directory (res:// -> godot/).
+func _repo_root() -> String:
 	var project_dir := ProjectSettings.globalize_path("res://")
-	var repo_root := project_dir.trim_suffix("/").get_base_dir()
-	return FileAccess.get_file_as_string(repo_root.path_join(".github/workflows/verify.yml"))
+	return project_dir.trim_suffix("/").get_base_dir()
+
+
+func test_python_oracle_removed() -> void:
+	var repo_root := _repo_root()
+	for rel in ["src", "tests", "tools", "deploy", "golden/parity"]:
+		t.is_true(
+			not DirAccess.dir_exists_absolute(repo_root.path_join(rel)),
+			rel + " directory is removed"
+		)
+	t.is_true(
+		not FileAccess.file_exists(repo_root.path_join("pyproject.toml")),
+		"pyproject.toml is removed"
+	)
+	t.is_true(
+		FileAccess.file_exists(repo_root.path_join("golden/hashes.json")),
+		"golden/hashes.json remains"
+	)
+	t.is_true(
+		FileAccess.file_exists(repo_root.path_join("golden/golden_good.txt")),
+		"golden/golden_good.txt remains"
+	)
 
 
 ## Slice one top-level job block (2-space-indented job key) out of YAML text.

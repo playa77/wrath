@@ -1,6 +1,6 @@
 # The Cradle Plateau: The Wrath of Doctor Voss — Godot 4 Rewrite Design
 
-**Version:** 1.0.0 · **Date:** 2026-12-31 · **Status:** Approved design, pending implementation plan
+**Version:** 1.0.0 · **Date:** 2026-12-31 · **Status:** Implemented — phases 0–6 closed (game v0.3.0)
 **Authority inputs:** Operator interview 2026-12-31 (decisions GD-1…GD-6 below); existing governing docs remain the requirements authority for the game itself — `docs/design_document.md` (Doc 1 v1.0.0), `docs/technical_specification.md` (Doc 2), `docs/implementation_decisions.md` (D01–D22), `docs/fr_coverage.md`. Guidance: `godot-4-game-patterns` knowledge base (Henrique Campos, *Game Development Patterns with Godot 4*), applied by its meta-rule — match the problem to the pattern; never start from one.
 
 ## 1. Context and motivation
@@ -136,11 +136,11 @@ Demo/attract replays `demo_script.json` through the normal dispatch path with in
 | 3 | Domain directors in dependency order (creation → roster → training → credit → outfitter → infirmary → timekeep → trail → sites → scripts → encounters → combat → feats → body → quests → tribunal) | ✅ All four golden campaigns ×3 reproduce `golden/hashes.json` exactly (RNG + event-stream hashes, zero ERROR events); `advanced_training` has no `hashes.json` entry and matched the Python-oracle RNG/event hashes (moves 2538, phase/menu `post`). Evidence: T13–T27 merged through `bb481f7` (`cc43f6b`, `f0096d6`; `test_campaigns_gd.gd`); Godot suite 28 files/257 passed, Python oracle 708 passed, parity 13/13 — see `docs/verification_audit.md` "Godot engine parity (Plan 1)". |
 | 4 | Presentation: isometric world, entity views + sprite registry, UI panels, MenuController + InputMap, pacing, demo, smoke/screenshot | ✅ All 95 FRs reachable through the new UI; presentation/reachability/integration tests green; smoke + xvfb screenshot verified. Evidence: Plan 2 T1–T16 (`75ab8d9`..`90054d8`, merged `bd5f839`); `test_ui_reachability.gd` (17 descriptors), `test_scene_integration.gd`; `docs/verification_audit.md` "Godot presentation & platform (Plan 2)". |
 | 5 | Platform & packaging: slots polish, backup/restore screens, config, Linux export gated in CI (Win/mac presets committed), docs rewrite (README, verification audit, roadmap) | ✅ `fr_coverage.md` re-mapped to Godot tests and enforced by `test_fr_coverage.gd`; Linux export presets + `godot-verify` CI gates wired (`timeout-minutes: 30`, `SCRIPT ERROR` guard, smoke, xvfb screenshot, Linux export; remote CI run pending operator); docs rewritten; 4 autoloads registered with sim purity intact. Evidence: Plan 2 T1–T18 (`fcfb79a`..T18 on `godot-plan2`); `docs/verification_audit.md` "Godot presentation & platform (Plan 2)"; `docs/fr_coverage.md`. |
-| 6 | Python removal (src/, tests/, tools/, deploy/, pyproject), oracle CI retired, final verification pass | Golden hashes unchanged after removal; packaged smoke green; version 0.3.0 |
+| 6 | Python removal (src/, tests/, tools/, deploy/, pyproject), oracle CI retired, final verification pass | ✅ Golden hashes unchanged; packaged Linux smoke green; version 0.3.0. Evidence: Plan 3 T1–T4; `docs/verification_audit.md` "Godot Python removal (Plan 3)"; Python oracle files and `golden/parity/` removed; `.github/workflows/verify.yml` Godot-only. |
 
 Phases 1–3 are strictly sequential (each builds on the last); phases 4 and 5 may overlap once phase 3's gate closes. Writing-plans decomposes these into tasks with per-task verification.
 
-Phases 0–5 gates closed (phases 0–3 on `godot-parity`, Plan 1 T1–T28; phases 4–5 on `godot-plan2`, Plan 2 T1–T18); phase 6 remains future (Plan 3 Python removal) and is deliberately unmarked.
+Phases 0–6 gates closed (phases 0–3 on `godot-parity`, Plan 1 T1–T28; phases 4–5 on `godot-plan2`, Plan 2 T1–T18; phase 6 on Plan 3 T1–T4); all phases complete at game version 0.3.0.
 
 ## 10. ADR register (port decisions)
 
@@ -155,7 +155,7 @@ Phases 0–5 gates closed (phases 0–3 on `godot-parity`, Plan 1 T1–T28; phas
 | ADR-P7 | Custom headless test harness; zero third-party Godot addons | Extends Doc 2 §12 testing policy to Godot |
 | ADR-P8 | Coverage-gate substitution: golden-hash parity + traces + contract tests + FR map replace the 90% line-coverage numeric gate | Amends Doc 2 §12 coverage gate — conscious substitution, documented |
 | ADR-P9 | Linux-first packaging: Linux export CI-gated; Windows/macOS presets committed, not gated (GD-6) | Amends the 3-OS PyInstaller release gate; cross-OS verification deferred |
-| ADR-P10 | Python implementation removed after the parity gate closes (phase 6) | Terminal state of GD-3 |
+| ADR-P10 | Python implementation removed after the parity gate closes (phase 6) | Terminal state of GD-3 — realised by Plan 3 (spec phase 6) |
 
 Original ADR-4 (canonical save model), ADR-5 (money ceilings), ADR-6 (demo as script playback), ADR-7 (roster 30), ADR-8 (feat closure), ADR-9 (transfer removed), ADR-10 (silent sound) carry over unchanged.
 
