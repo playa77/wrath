@@ -307,6 +307,53 @@ func test_hud_handle_navigation_delegates_to_menu_panel() -> void:
 	Paths.remove_tree(home)
 
 
+func _nearest_canvas_layer(node: Node) -> CanvasLayer:
+	var current: Node = node
+	while current != null:
+		if current is CanvasLayer:
+			return current
+		current = current.get_parent()
+	return null
+
+
+func test_hud_world_camera_canvas_layer_isolated_from_panels() -> void:
+	var regs := ContentLoad.load_all("res://content")
+	var palette := Palette.new(regs)
+	var scene: PackedScene = load("res://ui/hud.tscn")
+	t.is_true(scene != null, "hud scene loads")
+	if scene == null:
+		return
+	var hud = scene.instantiate()
+	hud.setup(regs, palette, null, null)
+	# Error model still runs IsometricWorld._ensure_built(), building Camera.
+	hud.world_view().apply({"__err__": "Regression"}, null, null)
+	var camera = hud.world_view().get_node_or_null("Camera")
+	t.is_true(camera is Camera2D, "world Camera2D present")
+	var menu_panel = hud.find_child("MenuPanel", true, false)
+	t.is_true(menu_panel is Control, "menu panel present")
+	var camera_layer := _nearest_canvas_layer(camera)
+	var panel_layer := _nearest_canvas_layer(menu_panel)
+	# Camera2D drives the viewport's default canvas transform, so the world
+	# camera must stay on the default canvas layer (no CanvasLayer ancestor)
+	# while the HUD panels sit under their own CanvasLayer that ignores it.
+	t.is_null(camera_layer, "world camera stays on default canvas layer")
+	t.is_true(panel_layer != null, "HUD panels sit under a CanvasLayer")
+	t.is_true(
+		panel_layer != camera_layer,
+		"HUD canvas layer isolated from world camera"
+	)
+	if panel_layer != null:
+		t.is_true(panel_layer.layer > 0, "HUD canvas layer draws above world layer")
+	var panel_container = menu_panel.get_parent()
+	t.is_true(panel_container is Control, "panel parent is a Control container")
+	if panel_container is Control:
+		t.is_true(
+			panel_container.theme is Theme,
+			"panel container has HUD theme applied"
+		)
+	hud.free()
+
+
 func test_hud_navigation_defers_controller_enter_semantics() -> void:
 	var home := _home("entersem")
 	var regs := ContentLoad.load_all("res://content")

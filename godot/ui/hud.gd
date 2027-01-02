@@ -33,6 +33,7 @@ var saves_service = null
 
 var _built := false
 var _world: Node2D
+var _ui_root: Control
 var _member_panel: PanelContainer
 var _member_cards: VBoxContainer
 var _field_notes
@@ -68,14 +69,35 @@ func _ensure_built() -> void:
 	offset_right = 0.0
 	offset_bottom = 0.0
 
+	# Camera2D drives the viewport's default canvas transform, so the world
+	# stays directly under Hud to follow the camera. The HUD panels live in a
+	# separate CanvasLayer (which ignores the viewport canvas transform) above
+	# the world and its Overlay SectorLabel layer (1), otherwise the camera
+	# shifts/zooms the panels off-screen during play.
 	_world = IsometricWorldScene.instantiate()
 	_world.name = "World"
 	add_child(_world)
 
+	var ui_layer := CanvasLayer.new()
+	ui_layer.name = "UiLayer"
+	ui_layer.layer = 2
+	add_child(ui_layer)
+	_ui_root = Control.new()
+	_ui_root.name = "UiRoot"
+	_ui_root.anchor_left = 0.0
+	_ui_root.anchor_top = 0.0
+	_ui_root.anchor_right = 1.0
+	_ui_root.anchor_bottom = 1.0
+	_ui_root.offset_left = 0.0
+	_ui_root.offset_top = 0.0
+	_ui_root.offset_right = 0.0
+	_ui_root.offset_bottom = 0.0
+	ui_layer.add_child(_ui_root)
+
 	_member_panel = PanelContainer.new()
 	_member_panel.name = "MemberPanel"
 	_place(_member_panel, 0.0, 0.0, 0.0, 0.0, 8.0, 8.0, 268.0, 520.0)
-	add_child(_member_panel)
+	_ui_root.add_child(_member_panel)
 	var member_scroll := ScrollContainer.new()
 	member_scroll.name = "MemberScroll"
 	member_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -90,47 +112,47 @@ func _ensure_built() -> void:
 	_field_notes = FieldNotesScene.instantiate()
 	_field_notes.name = "FieldNotes"
 	_place(_field_notes, 0.0, 1.0, 0.0, 1.0, 8.0, -224.0, 420.0, -8.0)
-	add_child(_field_notes)
+	_ui_root.add_child(_field_notes)
 
 	_figures_panel = FiguresPanelScene.instantiate()
 	_figures_panel.name = "FiguresPanel"
 	_place(_figures_panel, 1.0, 0.0, 1.0, 0.0, -300.0, 8.0, -8.0, 230.0)
-	add_child(_figures_panel)
+	_ui_root.add_child(_figures_panel)
 
 	_combat_view = CombatViewScene.instantiate()
 	_combat_view.name = "CombatView"
 	_place(_combat_view, 1.0, 0.0, 1.0, 0.0, -320.0, 238.0, -8.0, 470.0)
-	add_child(_combat_view)
+	_ui_root.add_child(_combat_view)
 
 	_menu_panel = MenuPanelScene.instantiate()
 	_menu_panel.name = "MenuPanel"
 	_place(_menu_panel, 1.0, 1.0, 1.0, 1.0, -380.0, -300.0, -8.0, -8.0)
-	add_child(_menu_panel)
+	_ui_root.add_child(_menu_panel)
 
 	_outfitter_panel = OutfitterPanelScene.instantiate()
 	_outfitter_panel.name = "OutfitterPanel"
 	_place(_outfitter_panel, 1.0, 0.0, 1.0, 0.0, -420.0, 160.0, -8.0, 470.0)
-	add_child(_outfitter_panel)
+	_ui_root.add_child(_outfitter_panel)
 
 	_debrief_view = DebriefViewScene.instantiate()
 	_debrief_view.name = "DebriefView"
 	_place(_debrief_view, 0.25, 0.12, 0.75, 0.88, 0.0, 0.0, 0.0, 0.0)
-	add_child(_debrief_view)
+	_ui_root.add_child(_debrief_view)
 
 	_save_slots_panel = SaveSlotsPanelScene.instantiate()
 	_save_slots_panel.name = "SaveSlotsPanel"
 	_place(_save_slots_panel, 0.3, 0.2, 0.95, 0.8, 0.0, 0.0, 0.0, 0.0)
-	add_child(_save_slots_panel)
+	_ui_root.add_child(_save_slots_panel)
 
 	_utilities_panel = UtilitiesPanelScene.instantiate()
 	_utilities_panel.name = "UtilitiesPanel"
 	_place(_utilities_panel, 0.35, 0.25, 0.9, 0.75, 0.0, 0.0, 0.0, 0.0)
-	add_child(_utilities_panel)
+	_ui_root.add_child(_utilities_panel)
 
 	_config_panel = ConfigPanelScene.instantiate()
 	_config_panel.name = "ConfigPanel"
 	_place(_config_panel, 0.3, 0.15, 0.85, 0.85, 0.0, 0.0, 0.0, 0.0)
-	add_child(_config_panel)
+	_ui_root.add_child(_config_panel)
 
 	_special_panels = {
 		"combat": _combat_view,
@@ -163,6 +185,10 @@ func setup(regs: Dictionary, palette, config_service = null, saves_service = nul
 	_build_texts()
 	_outfitter_panel.configure(self.regs)
 	UiStyle.apply(self, self.palette)
+	# Panels are now under UiRoot instead of directly under Hud, so share the
+	# built theme with the container for inheritance to reach the panels.
+	if _ui_root != null:
+		_ui_root.theme = self.theme
 
 
 ## Render one frame: world, member cards, notes, figures, combat events,
